@@ -42,6 +42,20 @@ const accountingService = {
   getLoanAging: (params = {}) => httpClient.get(`${BASE_URL}/loans/aging`, { params }),
   getLoanReconciliation: (params = {}) => httpClient.get(`${BASE_URL}/loans/reconcile`, { params }),
 
+  // Piutang non-usaha (Piutang Pendapatan 1230 & Piutang Lain-lain 1240)
+  getReceivables: (params = {}) => httpClient.get(`${BASE_URL}/receivables`, { params }),
+  getReceivableOptions: (params = {}) => httpClient.get(`${BASE_URL}/receivables/options`, { params }),
+  getReceivable: (id) => httpClient.get(`${BASE_URL}/receivables/${id}`),
+  createReceivable: (data) => httpClient.post(`${BASE_URL}/receivables`, data),
+  updateReceivable: (id, data) => httpClient.put(`${BASE_URL}/receivables/${id}`, data),
+  postReceivable: (id) => httpClient.post(`${BASE_URL}/receivables/${id}/post`),
+  payReceivable: (id, data) => httpClient.post(`${BASE_URL}/receivables/${id}/payments`, data),
+  voidReceivable: (id, data) => httpClient.post(`${BASE_URL}/receivables/${id}/void`, data),
+  uploadReceivableDocument: (id, formData) => httpClient.post(`${BASE_URL}/receivables/${id}/document`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }),
+  getReceivableDocumentUrl: (id) => httpClient.get(`${BASE_URL}/receivables/${id}/document`),
+
   getJournals: (params = {}) => httpClient.get(`${BASE_URL}/journals`, { params }),
   createJournal: (data) => httpClient.post(`${BASE_URL}/journals`, data),
   updateJournal: (id, data) => httpClient.put(`${BASE_URL}/journals/${id}`, data),

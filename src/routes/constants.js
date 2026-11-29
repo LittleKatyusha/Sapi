@@ -113,6 +113,7 @@ export const ROUTE_PATHS = Object.freeze({
   ACCOUNTING_PERIOD: '/akuntansi/periode',
   ACCOUNTING_FIXED_ASSET: '/akuntansi/aset-tetap',
   ACCOUNTING_LOANS: '/akuntansi/pinjaman',
+  ACCOUNTING_RECEIVABLES: '/akuntansi/piutang',
   ACCOUNTING_LOAN_ADD: '/akuntansi/pinjaman/tambah',
   ACCOUNTING_LOAN_EDIT: '/akuntansi/pinjaman/edit/:id',
   ACCOUNTING_GUIDE: '/akuntansi/panduan',

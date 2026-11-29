@@ -84,6 +84,7 @@ export const MENU_URL_MAPPING = {
   // Accounting
   'akuntansi/aset-tetap': '/akuntansi/aset-tetap',
   'akuntansi/pinjaman': '/akuntansi/pinjaman',
+  'akuntansi/piutang': '/akuntansi/piutang',
   'akuntansi/arus-kas': '/akuntansi/arus-kas',
   'akuntansi/panduan': '/akuntansi/panduan',
   'akuntansi/petunjuk': '/akuntansi/panduan',

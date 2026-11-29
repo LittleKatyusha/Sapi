@@ -41,6 +41,7 @@ const SuppliesStockCardPage = lazy(() => import('./pages/accounting/SuppliesStoc
 const SuppliesReconciliationPage = lazy(() => import('./pages/accounting/SuppliesReconciliationPage'));
 const PrepaidRetributionPage = lazy(() => import('./pages/accounting/PrepaidRetributionPage'));
 const LoanPage = lazy(() => import('./pages/accounting/LoanPage'));
+const ReceivablePage = lazy(() => import('./pages/accounting/ReceivablePage'));
 const LoanFormPage = lazy(() => import('./pages/accounting/LoanFormPage'));
 
 // Data Master - Lazy loaded
@@ -420,6 +421,7 @@ function AppSecure() {
               <Route path="/akuntansi/rekonsiliasi-perlengkapan" element={<SuppliesReconciliationPage />} />
               <Route path="/akuntansi/retribusi-dibayar-dimuka" element={<PrepaidRetributionPage />} />
               <Route path="/akuntansi/pinjaman" element={<LoanPage />} />
+              <Route path="/akuntansi/piutang" element={<ReceivablePage />} />
               <Route path="/akuntansi/pinjaman/tambah" element={<LoanFormPage />} />
               <Route path="/akuntansi/pinjaman/edit/:id" element={<LoanFormPage />} />
               <Route path="/akuntansi/panduan" element={<AccountingGuidePage />} />
