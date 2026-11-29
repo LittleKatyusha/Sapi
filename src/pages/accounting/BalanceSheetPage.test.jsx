@@ -26,9 +26,36 @@ describe('BalanceSheetPage', () => {
     equities: [
       { id: 301, kode_akun: '3101', nama_akun: 'Modal Disetor', amount: 30000000 },
     ],
+    // Baris baku dari backend (satu akun = satu baris, tanpa double counting).
+    fixed_lines: {
+      assets: [
+        {
+          label: 'Kas dan Bank',
+          amount: 50000000,
+          rows: [{ id: 101, kode_akun: '1101', nama_akun: 'Kas Utama', amount: 50000000 }],
+        },
+      ],
+      liabilities: [
+        {
+          label: 'Utang Usaha',
+          amount: 20000000,
+          rows: [{ id: 201, kode_akun: '2101', nama_akun: 'Utang Usaha', amount: 20000000 }],
+        },
+      ],
+      equities: [
+        {
+          label: 'Modal Awal',
+          amount: 30000000,
+          rows: [{ id: 301, kode_akun: '3101', nama_akun: 'Modal Disetor', amount: 30000000 }],
+        },
+        { label: 'Laba Tahun Lalu (Belum Ditutup)', amount: 0, rows: [] },
+        { label: 'Laba Periode Berjalan', amount: 0, rows: [] },
+      ],
+    },
     total_asset: 50000000,
     total_liability: 20000000,
     total_equity: 30000000,
+    prior_earnings: 0,
     current_earnings: 0,
     total_liability_equity: 50000000,
     is_balanced: true,
@@ -95,10 +122,11 @@ describe('BalanceSheetPage', () => {
 
     await waitFor(() => {
       expect(screen.getAllByText('50.000.000').length).toBeGreaterThan(0);
-      expect(screen.getByText('Kas Utama')).toBeInTheDocument();
-      expect(screen.getByText('Utang Usaha')).toBeInTheDocument();
-      expect(screen.getByText('SEIMBANG')).toBeInTheDocument();
     });
+
+    expect(screen.getByText('Kas dan Bank')).toBeInTheDocument();
+    expect(screen.getByText('Utang Usaha')).toBeInTheDocument();
+    expect(screen.getByText('Neraca seimbang')).toBeInTheDocument();
 
     expect(screen.getByRole('button', { name: /Cetak PDF/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Unduh PDF/i })).toBeInTheDocument();
@@ -125,8 +153,9 @@ describe('BalanceSheetPage', () => {
         expect.objectContaining({ setting_id: 1 }),
         'pdf'
       );
-      expect(downloadPdf).toHaveBeenCalled();
     });
+
+    expect(downloadPdf).toHaveBeenCalled();
   });
 
   it('triggers Excel download when Unduh Excel is clicked', async () => {
@@ -163,7 +192,7 @@ describe('BalanceSheetPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tampilkan/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('Kas Utama')).toBeInTheDocument();
+      expect(screen.getByText('Kas dan Bank')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Detail' })[0]);
@@ -217,5 +246,40 @@ describe('BalanceSheetPage', () => {
         'pdf'
       );
     });
+  });
+
+  it('fallback memisahkan piutang 1210-1240 saat fixed_lines tidak tersedia', async () => {
+    accountingService.getBalanceSheet.mockResolvedValue({
+      data: {
+        ...mockReport,
+        fixed_lines: undefined,
+        assets: [
+          { id: 101, kode_akun: '1101', nama_akun: 'Kas Utama', amount: 50000000 },
+          { id: 102, kode_akun: '1210', nama_akun: 'Piutang RPH (HO)', amount: 10000000 },
+          { id: 103, kode_akun: '1220', nama_akun: 'Piutang Pedagang (RPH)', amount: 20000000 },
+          { id: 104, kode_akun: '1230', nama_akun: 'Piutang Pendapatan', amount: 30000000 },
+          { id: 105, kode_akun: '1240', nama_akun: 'Piutang Lain-lain', amount: 40000000 },
+        ],
+        total_asset: 150000000,
+        total_liability_equity: 150000000,
+      },
+    });
+
+    render(<BalanceSheetPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/PT Ternak Jaya/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Tampilkan/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Piutang RPH (Intercompany)')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Piutang Pedagang')).toBeInTheDocument();
+    expect(screen.getByText('Piutang Pendapatan')).toBeInTheDocument();
+    expect(screen.getByText('Piutang Lain-lain')).toBeInTheDocument();
+    expect(screen.queryByText('Piutang Dagang')).not.toBeInTheDocument();
   });
 });

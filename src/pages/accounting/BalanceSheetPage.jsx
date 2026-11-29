@@ -217,8 +217,14 @@ export default function BalanceSheetPage() {
         if (label === 'Kas dan Bank') return /^10/.test(String(row.kode_akun)) || /kas|bank/.test(text);
         if (label.includes('Persediaan Hewan')) return /hewan|potong|qurban/.test(text);
         if (label.includes('Persediaan Bahan')) return /feedmil|pakan|bahan|ovk|konsentrat/.test(text);
-        if (label === 'Piutang Dagang') return /^12/.test(String(row.kode_akun)) && !/lain/.test(text);
-        if (label === 'Piutang Lain-lain') return /piutang.*lain|lain.*piutang/.test(text);
+        if (label === 'Piutang RPH (Intercompany)') return String(row.kode_akun) === '1210';
+        if (label === 'Piutang Pedagang') return String(row.kode_akun) === '1220';
+        if (label === 'Piutang Pendapatan') return String(row.kode_akun) === '1230';
+        if (label === 'Piutang Lain-lain') return String(row.kode_akun) === '1240';
+        if (label === 'Piutang Usaha Lainnya') {
+          const kode = String(row.kode_akun || '');
+          return /^12/.test(kode) && !['1210', '1220', '1230', '1240'].includes(kode);
+        }
         if (label === 'Perlengkapan Kantor') return /perlengkapan/.test(text);
         if (label === 'Retribusi Dibayar Dimuka') return /retribusi|dibayar.*muka/.test(text);
         if (['Tanah', 'Bangunan', 'Kendaraan', 'Mesin-mesin', 'Peralatan Kantor'].includes(label)) return text.includes(label.toLowerCase().replace('-', ' '));
@@ -317,8 +323,32 @@ export default function BalanceSheetPage() {
           <div className="space-y-5">
              <div className="space-y-5">
               {[
-                ['Aktiva Lancar', fixedLines('assets', ['Kas dan Bank', 'Persediaan Hewan Potong & Qurban', 'Persediaan Bahan Baku, Produk Pakan dan OVK', 'Perlengkapan Kantor', 'Retribusi Dibayar Dimuka', 'Piutang Dagang', 'Piutang Lain-lain'])],
-                ['Aktiva Tetap', fixedLines('assets', ['Tanah', 'Bangunan', 'Kendaraan', 'Mesin-mesin', 'Peralatan Kantor', 'Akumulasi Penyusutan Aktiva Tetap'])],
+                ['Aktiva Lancar', fixedLines('assets', [
+                  'Kas dan Bank',
+                  'Persediaan Hewan Potong & Qurban',
+                  'Persediaan Hasil Potong (Barang Jadi)',
+                  'Persediaan Bahan Baku, Produk Pakan dan OVK',
+                  'Perlengkapan Kantor',
+                  'PPN Masukan',
+                  'Sewa Dibayar di Muka',
+                  'Asuransi Dibayar di Muka',
+                  'Retribusi Dibayar Dimuka',
+                  'Piutang RPH (Intercompany)',
+                  'Piutang Pedagang',
+                  'Piutang Pendapatan',
+                  'Piutang Lain-lain',
+                  'Piutang Usaha Lainnya',
+                  'Aset Lainnya',
+                ])],
+                ['Aktiva Tetap', fixedLines('assets', [
+                  'Tanah',
+                  'Bangunan',
+                  'Kendaraan',
+                  'Mesin-mesin',
+                  'Peralatan Kantor',
+                  'Akumulasi Penyusutan Aktiva Tetap',
+                  'Aset Tetap Lainnya',
+                ])],
               ].map(([title, lines]) => {
                 const rows = fixedLineRows(lines);
                                 return <AccountTable key={title} title={title} rows={rows} emptyText="Tidak ada akun." footer={{ label: `TOTAL ${title.toUpperCase()}`, amount: lines.reduce((sum, line) => sum + Number(line.amount || 0), 0) }} onDetail={handleDetail} />;
@@ -331,16 +361,31 @@ export default function BalanceSheetPage() {
             <div className="space-y-6">
               {/* Tabel Kewajiban 3 Sub-grup */}
               {(() => {
-                const liabilityLines = fixedLines('liabilities', ['Utang Usaha', 'Pinjaman Jangka Pendek dan Cerukan Bank', 'Uang Muka Pelanggan/Pendapatan Diterima Di muka', 'Utang Lain-lain', 'Utang Pajak', 'Utang Bank Jangka Panjang', 'Utang Leasing', 'Utang Jangka Panjang Lainnya']);
-                const lancarLines = liabilityLines.slice(0, 5);
-                const panjangLines = liabilityLines.slice(5);
+                const liabilityLabelsCurrent = [
+                  'Utang Usaha',
+                  'Hutang HO (Intercompany)',
+                  'Pinjaman Jangka Pendek dan Cerukan Bank',
+                  'Uang Muka Pelanggan/Pendapatan Diterima Di muka',
+                  'Utang Beban (Akrual)',
+                  'Utang Pajak',
+                  'Utang Lain-lain',
+                ];
+                const liabilityLabelsNonCurrent = [
+                  'Utang Bank Jangka Panjang',
+                  'Utang Leasing',
+                  'Utang Jangka Panjang Lainnya',
+                  'Kewajiban Lainnya',
+                ];
+                const liabilityLines = fixedLines('liabilities', [...liabilityLabelsCurrent, ...liabilityLabelsNonCurrent]);
+                const lancarLines = liabilityLines.filter((line) => liabilityLabelsCurrent.includes(line.label));
+                const panjangLines = liabilityLines.filter((line) => liabilityLabelsNonCurrent.includes(line.label));
                 const lancarLiabilities = fixedLineRows(lancarLines);
                 const panjangLiabilities = fixedLineRows(panjangLines);
 
                  const subtotalLancar = lancarLines.reduce((s, r) => s + Number(r.amount || 0), 0);
                  const subtotalPanjang = panjangLines.reduce((s, r) => s + Number(r.amount || 0), 0);
                  const totalCalculatedEquity = Number(report.total_equity || 0) + Number(report.prior_earnings || 0) + Number(report.current_earnings || 0);
-                 const equityLines = fixedLines('equities', ['Modal Awal', 'Laba Ditahan', 'Prive', 'Laba Periode Berjalan'])
+                 const equityLines = fixedLines('equities', ['Modal Awal', 'Laba Ditahan', 'Prive', 'Surplus Revaluasi', 'Ekuitas Lainnya', 'Laba Tahun Lalu (Belum Ditutup)', 'Laba Periode Berjalan'])
                    .map((line) => line.label === 'Laba Periode Berjalan'
                      ? { ...line, amount: Number(report.current_earnings || 0) }
                      : line);
@@ -364,7 +409,7 @@ export default function BalanceSheetPage() {
                               </td>
                             </tr>
                             {lancarLiabilities.map((row) => (
-                              <tr key={row.id} className="hover:bg-gray-50">
+                              <tr key={row.rowKey ?? row.id} className="hover:bg-gray-50">
                                 <td className="p-3 pl-5 font-mono text-xs text-gray-600">{row.kode_akun}</td>
                                 <td className="p-3">{row.nama_akun}</td>
                                 <td className="p-3 text-right">{formatNumber(row.amount)}</td>
@@ -387,7 +432,7 @@ export default function BalanceSheetPage() {
                               </td>
                             </tr>
                             {panjangLiabilities.map((row) => (
-                              <tr key={row.id} className="hover:bg-gray-50">
+                              <tr key={row.rowKey ?? row.id} className="hover:bg-gray-50">
                                 <td className="p-3 pl-5 font-mono text-xs text-gray-600">{row.kode_akun}</td>
                                 <td className="p-3">{row.nama_akun}</td>
                                 <td className="p-3 text-right">{formatNumber(row.amount)}</td>
