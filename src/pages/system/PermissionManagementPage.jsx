@@ -216,7 +216,12 @@ const PermissionManagementPage = () => {
         definitions = Array.from(uniqueMap.values());
       }
 
-      const capabilities = [
+        // API may return null/partial rows; keep the checklist usable.
+        definitions = Array.isArray(definitions)
+          ? definitions.filter(option => option && option.service_name && option.function_name && option.method && option.value)
+          : [];
+
+        const capabilities = [
         { service_name: 'rph.inventory', function_name: 'all-rph', method: 'GET', value: 'rph.inventory.all-rph' },
         { service_name: 'accounting.settings', function_name: 'allEntities', method: 'GET', value: 'accounting.settings.allEntities' }
       ];
@@ -235,12 +240,16 @@ const PermissionManagementPage = () => {
       setExpandedModules(initialExpanded);
 
       // 2. Fetch role's assigned permissions directly by role ID
-      let roleRows = [];
-      try {
-        roleRows = await permissionService.getByRole(role.id);
-      } catch (err) {
-        console.warn('Error fetching role permissions by role_id:', err);
-      }
+       let roleRows = [];
+       const roleId = Number(role?.id);
+       if (Number.isInteger(roleId) && roleId > 0) {
+         try {
+           roleRows = await permissionService.getByRole(roleId);
+         } catch (err) {
+           // A role without getByRole permission still gets an empty checklist.
+           console.warn('Error fetching role permissions by role_id:', err);
+         }
+       }
 
       const rolePidByKey = new Map((roleRows || []).map(r => [getPermKey(r), r.pid]));
 
@@ -258,7 +267,7 @@ const PermissionManagementPage = () => {
       setPermissionSelections(selection);
     } catch (err) {
       console.error('Error building permission checklist:', err);
-      setError('Gagal memuat daftar permission.');
+      setError(err?.message || 'Gagal memuat daftar permission.');
       setPermissionOptions([]);
       setPermissionSelections({});
     } finally {
