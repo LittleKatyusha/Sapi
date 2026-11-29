@@ -82,7 +82,7 @@ export default function LoanDetailModal({ loanId, onClose, onChanged }) {
               {loan.kreditur}
               <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs">{STATUS_LABEL[loan.status] || loan.status}</span>
             </h2>
-            <p className="text-xs text-slate-500">{loan.no_perjanjian || '-'} • {loan.jenis === 'cerukan' ? 'Cerukan Bank' : 'Pinjaman Bank'}</p>
+            <p className="text-xs text-slate-500">{loan.no_perjanjian || '-'} • {loan.jenis === 'cerukan' ? 'Cerukan Bank' : loan.jenis === 'pinjaman_panjang' ? 'Pinjaman Bank Jangka Panjang' : loan.jenis === 'utang_lain' ? 'Utang Lain-lain / Pemilik' : 'Pinjaman Bank Jangka Pendek'}</p>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={load} className="rounded p-1 text-slate-500 hover:bg-slate-100"><RefreshCw className="h-4 w-4" /></button>

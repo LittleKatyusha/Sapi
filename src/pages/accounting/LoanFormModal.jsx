@@ -80,7 +80,7 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
     jenis: 'pinjaman_bank', kreditur: '', no_perjanjian: '',
     tanggal_mulai: todayLocal(), tanggal_jatuh_tempo_pertama: '', tanggal_jatuh_tempo: '',
     pokok: '', bunga_persen: 0, tenor_bulan: 12, metode_bunga: 'flat',
-    coa_bank_id: '', coa_hutang_id: '', coa_bunga_id: '', coa_admin_id: '',
+    coa_bank_id: '', coa_lawan_id: '', coa_hutang_id: '', coa_bunga_id: '', coa_admin_id: '',
     catatan: '',
   });
   const [saving, setSaving] = useState(false);
@@ -95,11 +95,16 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
   const defaults = useMemo(() => ({
     bank: options?.coa_bank?.id || findCoa(coa.bank, ['1111', '1112', '1120', '1010', '1020']) || coa.bank[0]?.id || '',
     hutang: options?.coa_hutang?.id || findCoa(coa.hutang, ['2130']) || coa.hutang[0]?.id || '',
+    hutangPanjang: options?.coa_hutang_panjang?.id || findCoa(coa.hutang, ['2510']) || '',
+    utangLain: options?.coa_hutang_lain?.id || findCoa(coa.hutang, ['2140']) || '',
     bunga: options?.coa_bunga?.id || findCoa(coa.beban, ['7220', '7900']) || '',
     admin: options?.coa_admin?.id || findCoa(coa.beban, ['7210']) || '',
   }), [coa, options]);
 
   const allCoa = useMemo(() => [...coa.bank, ...coa.hutang, ...coa.beban], [coa]);
+  const lawanOptions = useMemo(() => allCoa
+    .filter((a) => a.tipe !== 'Kewajiban')
+    .map((a) => ({ value: a.id, label: `${a.kode_akun} - ${a.nama_akun}` })), [allCoa]);
   const coaText = (id, fallback = null) => {
     const found = allCoa.find((a) => Number(a.id) === Number(id)) || fallback;
     return found ? `${found.kode_akun} - ${found.nama_akun}` : '-';
@@ -112,8 +117,10 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
   }, [options, coa.bank]);
 
   const jenisOptions = [
-    { value: 'pinjaman_bank', label: 'Pinjaman Bank Jangka Pendek' },
-    { value: 'cerukan', label: 'Cerukan Bank' },
+    { value: 'pinjaman_bank', label: 'Pinjaman Bank Jangka Pendek (2130)' },
+    { value: 'pinjaman_panjang', label: 'Pinjaman Bank Jangka Panjang (2510)' },
+    { value: 'utang_lain', label: 'Utang Lain-lain / Pemilik (2140)' },
+    { value: 'cerukan', label: 'Cerukan Bank (2130)' },
   ];
   const metodeOptions = [
     { value: 'flat', label: 'Flat' },
@@ -123,6 +130,7 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
 
   useEffect(() => {
     if (initial) {
+      const initialLongTerm = initial.jenis === 'pinjaman_panjang';
       setForm({
         jenis: initial.jenis || 'pinjaman_bank',
         kreditur: initial.kreditur || '',
@@ -134,7 +142,10 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
         tenor_bulan: initial.tenor_bulan ?? 12,
         metode_bunga: initial.metode_bunga || 'flat',
         coa_bank_id: initial.coa_bank_id ? Number(initial.coa_bank_id) : defaults.bank,
-        coa_hutang_id: initial.coa_hutang_id ? Number(initial.coa_hutang_id) : defaults.hutang,
+        coa_lawan_id: initial.coa_lawan_id ? Number(initial.coa_lawan_id) : defaults.bank,
+        coa_hutang_id: initial.coa_hutang_id
+          ? Number(initial.coa_hutang_id)
+          : (initialLongTerm ? defaults.hutangPanjang : defaults.hutang),
         coa_bunga_id: initial.coa_bunga_id ? Number(initial.coa_bunga_id) : defaults.bunga,
         coa_admin_id: initial.coa_admin_id ? Number(initial.coa_admin_id) : defaults.admin,
         catatan: initial.catatan || '',
@@ -144,15 +155,36 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
     } else {
       setForm((prev) => ({
         ...prev,
-        coa_bank_id: defaults.bank,
-        coa_hutang_id: defaults.hutang,
-        coa_bunga_id: defaults.bunga,
-        coa_admin_id: defaults.admin,
+        coa_bank_id: prev.coa_bank_id || defaults.bank,
+        coa_lawan_id: prev.coa_lawan_id || defaults.bank,
+        coa_hutang_id: prev.jenis === 'pinjaman_panjang'
+          ? (defaults.hutangPanjang || prev.coa_hutang_id)
+          : (prev.coa_hutang_id || defaults.hutang),
+        coa_bunga_id: prev.coa_bunga_id || defaults.bunga,
+        coa_admin_id: prev.coa_admin_id || defaults.admin,
       }));
     }
   }, [initial, defaults]);
 
-  const change = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
+  const change = (key, value) => setForm((prev) => {
+    const next = { ...prev, [key]: value };
+    if (key === 'jenis') {
+      if (value === 'cerukan') {
+        next.tenor_bulan = 0;
+        next.coa_hutang_id = defaults.hutang;
+      } else if (value === 'utang_lain') {
+        next.tenor_bulan = 0;
+        next.coa_hutang_id = defaults.utangLain || prev.coa_hutang_id;
+        next.coa_lawan_id = prev.coa_lawan_id || defaults.bank;
+      } else if (value === 'pinjaman_panjang') {
+        next.tenor_bulan = Math.max(13, Number(prev.tenor_bulan) || 13);
+        next.coa_hutang_id = defaults.hutangPanjang || prev.coa_hutang_id;
+      } else {
+        next.coa_hutang_id = defaults.hutang || prev.coa_hutang_id;
+      }
+    }
+    return next;
+  });
 
   const changePokok = (event) => {
     const digits = event.target.value.replace(/[^0-9]/g, '');
@@ -167,6 +199,7 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
     bunga_persen: Number(form.bunga_persen || 0),
     tenor_bulan: form.jenis === 'cerukan' ? 0 : Number(form.tenor_bulan || 0),
     coa_bank_id: form.coa_bank_id ? Number(form.coa_bank_id) : null,
+    coa_lawan_id: form.coa_lawan_id ? Number(form.coa_lawan_id) : null,
     coa_hutang_id: form.coa_hutang_id ? Number(form.coa_hutang_id) : null,
     coa_bunga_id: form.coa_bunga_id ? Number(form.coa_bunga_id) : null,
     coa_admin_id: form.coa_admin_id ? Number(form.coa_admin_id) : null,
@@ -178,6 +211,8 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
     setError('');
     if (Number(form.pokok) <= 0) return setError('Pokok pinjaman harus lebih besar dari nol.');
     if (form.jenis === 'pinjaman_bank' && Number(form.tenor_bulan) < 1) return setError('Tenor minimal 1 bulan.');
+    if (form.jenis === 'pinjaman_panjang' && Number(form.tenor_bulan) < 13) return setError('Pinjaman jangka panjang minimal 13 bulan.');
+    if (form.jenis === 'utang_lain' && !form.coa_lawan_id) return setError('Akun lawan utang lain-lain wajib dipilih.');
 
     setPreviewing(true);
     try {
@@ -210,6 +245,8 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
     if (!form.coa_hutang_id) return invalid('COA hutang wajib dipilih.');
     if (Number(form.pokok) <= 0) return invalid('Pokok pinjaman harus lebih besar dari nol.');
     if (form.jenis === 'pinjaman_bank' && Number(form.tenor_bulan) < 1) return invalid('Tenor minimal 1 bulan.');
+    if (form.jenis === 'pinjaman_panjang' && Number(form.tenor_bulan) < 13) return invalid('Pinjaman jangka panjang minimal 13 bulan.');
+    if (form.jenis === 'utang_lain' && !form.coa_lawan_id) return invalid('Akun lawan utang lain-lain wajib dipilih.');
 
     setSaving(true);
     try {
@@ -350,6 +387,7 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
             <div>
               <label className={label}>Tenor (bulan)</label>
               <input type="number" min="0" className={field} value={form.tenor_bulan} disabled={form.jenis === 'cerukan'} onChange={(e) => change('tenor_bulan', e.target.value)} />
+              {form.jenis === 'pinjaman_panjang' && <p className="mt-0.5 text-[10px] leading-tight text-indigo-600">Jangka panjang: minimal 13 bulan, COA 2510.</p>}
             </div>
             <div>
               <label className={label}>Metode Bunga</label>
@@ -364,7 +402,7 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
               />
             </div>
             <div>
-              <label className={label}>Rekening Bank Pencairan</label>
+              <label className={label}>{form.jenis === 'utang_lain' ? 'Rekening Bank Pembayaran' : 'Rekening Bank Pencairan'}</label>
               <SearchableSelect
                 className="w-full"
                 options={bankAccountOptions}
@@ -374,12 +412,34 @@ export default function LoanFormModal({ settingId, coa, options, initial, pageMo
                 isClearable={false}
                 accentColor="blue"
               />
-              <p className="mt-1 text-xs text-slate-500">Hanya akun Kas/Bank (10xx).</p>
+              <p className="mt-1 text-xs text-slate-500">
+                {form.jenis === 'utang_lain' ? 'Dipakai saat pembayaran utang.' : 'Hanya akun Kas/Bank (10xx).'}
+              </p>
             </div>
+            {form.jenis === 'utang_lain' && (
+              <div>
+                <label className={label}>Akun Lawan (Dana / Beban / Aset)</label>
+                <SearchableSelect
+                  className="w-full"
+                  options={lawanOptions}
+                  value={form.coa_lawan_id ? Number(form.coa_lawan_id) : ''}
+                  onChange={(value) => change('coa_lawan_id', value)}
+                  placeholder="Pilih akun lawan"
+                  isClearable={false}
+                  accentColor="blue"
+                />
+                <p className="mt-1 text-xs text-slate-500">Contoh: Bank saat menerima dana, Beban saat pemilik membayar biaya perusahaan.</p>
+              </div>
+            )}
             <div>
-              <label className={label}>COA Hutang (2130)</label>
+              <label className={label}>COA Hutang ({form.jenis === 'pinjaman_panjang' ? '2510' : form.jenis === 'utang_lain' ? '2140' : '2130'})</label>
               <div className={`${field} bg-slate-100 text-slate-700`} title="COA dikunci oleh sistem">
-                {coaText(form.coa_hutang_id, options?.coa_hutang)}
+                {coaText(
+                  form.coa_hutang_id,
+                  form.jenis === 'pinjaman_panjang'
+                    ? options?.coa_hutang_panjang
+                    : (form.jenis === 'utang_lain' ? options?.coa_hutang_lain : options?.coa_hutang),
+                )}
               </div>
             </div>
           </div>

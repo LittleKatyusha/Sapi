@@ -25,6 +25,14 @@ const STATUS_META = {
   void: { label: 'Batal', className: 'bg-red-100 text-red-700' },
 };
 
+const JENIS_LABEL = {
+  pinjaman_bank: 'Pinjaman Bank Jangka Pendek',
+  pinjaman_panjang: 'Pinjaman Bank Jangka Panjang',
+  utang_lain: 'Utang Lain-lain / Pemilik',
+  cerukan: 'Cerukan Bank',
+};
+const jenisLabel = (jenis) => JENIS_LABEL[jenis] || jenis || '-';
+
 const StatusBadge = ({ status }) => {
   const meta = STATUS_META[status] || { label: status, className: 'bg-slate-100 text-slate-700' };
   return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${meta.className}`}>{meta.label}</span>;
@@ -504,7 +512,9 @@ export default function LoanPage() {
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             >
               <option value="">Semua jenis</option>
-              <option value="pinjaman_bank">Pinjaman Bank</option>
+              <option value="pinjaman_bank">Pinjaman Bank Jangka Pendek</option>
+              <option value="pinjaman_panjang">Pinjaman Bank Jangka Panjang</option>
+              <option value="utang_lain">Utang Lain-lain / Pemilik</option>
               <option value="cerukan">Cerukan</option>
             </select>
             {hasFilter && (
@@ -536,7 +546,7 @@ export default function LoanPage() {
                         <div className="font-medium">{loan.kreditur}</div>
                         <div className="text-xs text-slate-500">{loan.no_perjanjian || '-'}</div>
                       </td>
-                      <td className="p-3 capitalize">{loan.jenis?.replace('_', ' ')}</td>
+                      <td className="p-3 capitalize">{jenisLabel(loan.jenis)}</td>
                       <td className="p-3">{loan.tanggal_mulai}</td>
                       <td className="p-3 text-right tabular-nums">{fmt(loan.pokok)}</td>
                       <td className="p-3 text-right font-semibold tabular-nums">{fmt(loan.outstanding_pokok)}</td>
