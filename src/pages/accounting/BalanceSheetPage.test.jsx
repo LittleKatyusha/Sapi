@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import BalanceSheetPage from './BalanceSheetPage';
 import accountingService from '../../services/accountingService';
 import downloadPdf from '../../utils/downloadPdf';
@@ -292,9 +292,11 @@ describe('BalanceSheetPage', () => {
           { id: 301, kode_akun: '1530', nama_akun: 'Mesin & Peralatan', amount: 75000000 },
           { id: 302, kode_akun: '1540', nama_akun: 'Inventaris & Prasarana', amount: 25000000 },
           { id: 303, kode_akun: '1180', nama_akun: 'Perlengkapan', amount: 35000 },
+          { id: 304, kode_akun: '1622', nama_akun: 'Akumulasi Penyusutan Kendaraan', amount: -2000000 },
+          { id: 305, kode_akun: '1650', nama_akun: 'Aset Tetap Dalam Pembangunan', amount: 4000000 },
         ],
-        total_asset: 100035000,
-        total_liability_equity: 100035000,
+        total_asset: 102035000,
+        total_liability_equity: 102035000,
       },
     });
 
@@ -315,5 +317,12 @@ describe('BalanceSheetPage', () => {
     expect(screen.getAllByText('75.000.000').length).toBeGreaterThan(0);
     expect(screen.getAllByText('25.000.000').length).toBeGreaterThan(0);
     expect(screen.getAllByText('35.000').length).toBeGreaterThan(0);
+
+    // 1650 bukan akumulasi penyusutan: harus masuk Aset Tetap Lainnya.
+    const akumRow = screen.getByRole('row', { name: /Akumulasi Penyusutan Aktiva Tetap/ });
+    expect(within(akumRow).queryByText('4.000.000')).not.toBeInTheDocument();
+
+    const asetLainRow = screen.getByRole('row', { name: /Aset Tetap Lainnya/ });
+    expect(within(asetLainRow).getByText('4.000.000')).toBeInTheDocument();
   });
 });

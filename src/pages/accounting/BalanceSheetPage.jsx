@@ -243,9 +243,10 @@ export default function BalanceSheetPage() {
         if (fixedAssetByCode[label]) return fixedAssetByCode[label](Number(row.kode_akun) || 0);
         if (label === 'Aset Tetap Lainnya') {
           const kode = Number(row.kode_akun) || 0;
-          return kode >= 1550 && !(kode >= 1600 && kode < 1700);
+          const isAkumulasi = /akumulasi|penyusutan/.test(text);
+          return kode >= 1550 && !(kode >= 1600 && kode < 1700 && isAkumulasi);
         }
-        if (label.includes('Akumulasi')) return /akumulasi|penyusutan/.test(text) || /^16/.test(String(row.kode_akun));
+        if (label.includes('Akumulasi')) return /akumulasi|penyusutan/.test(text);
         if (label === 'Utang Usaha') return /utang vendor|utang usaha|supplier/.test(text) || /^21(0|1)/.test(String(row.kode_akun));
         if (label.includes('Jangka Pendek')) return /bank|cerukan|jangka pendek/.test(text);
         if (label.includes('Uang Muka')) return /uang muka|diterima.*muka/.test(text);
