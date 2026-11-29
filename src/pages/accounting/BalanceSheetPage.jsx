@@ -235,8 +235,11 @@ export default function BalanceSheetPage() {
           const kode = String(row.kode_akun || '');
           return /^12/.test(kode) && !['1210', '1220', '1230', '1240'].includes(kode);
         }
-        if (label === 'Perlengkapan Kantor') return /perlengkapan/.test(text);
-        if (label === 'Retribusi Dibayar Dimuka') return /retribusi|dibayar.*muka/.test(text);
+        if (label === 'Perlengkapan Kantor') return String(row.kode_akun) === '1180';
+        if (label === 'PPN Masukan') return String(row.kode_akun) === '1170';
+        if (label === 'Sewa Dibayar di Muka') return String(row.kode_akun) === '1190';
+        if (label === 'Asuransi Dibayar di Muka') return String(row.kode_akun) === '1191';
+        if (label === 'Retribusi Dibayar Dimuka') return String(row.kode_akun) === '1192';
         if (fixedAssetByCode[label]) return fixedAssetByCode[label](Number(row.kode_akun) || 0);
         if (label === 'Aset Tetap Lainnya') {
           const kode = Number(row.kode_akun) || 0;

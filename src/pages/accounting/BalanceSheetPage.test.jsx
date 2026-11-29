@@ -291,9 +291,10 @@ describe('BalanceSheetPage', () => {
         assets: [
           { id: 301, kode_akun: '1530', nama_akun: 'Mesin & Peralatan', amount: 75000000 },
           { id: 302, kode_akun: '1540', nama_akun: 'Inventaris & Prasarana', amount: 25000000 },
+          { id: 303, kode_akun: '1180', nama_akun: 'Perlengkapan', amount: 35000 },
         ],
-        total_asset: 100000000,
-        total_liability_equity: 100000000,
+        total_asset: 100035000,
+        total_liability_equity: 100035000,
       },
     });
 
@@ -310,7 +311,9 @@ describe('BalanceSheetPage', () => {
     });
 
     expect(screen.getByText('Peralatan Kantor')).toBeInTheDocument();
+    expect(screen.getByText('Perlengkapan Kantor')).toBeInTheDocument();
     expect(screen.getAllByText('75.000.000').length).toBeGreaterThan(0);
     expect(screen.getAllByText('25.000.000').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('35.000').length).toBeGreaterThan(0);
   });
 });
