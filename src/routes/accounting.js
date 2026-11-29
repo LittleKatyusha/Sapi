@@ -12,6 +12,8 @@ const PeriodPage = lazy(() => import('../pages/accounting/PeriodPage'));
 const FixedAssetPage = lazy(() => import('../pages/accounting/FixedAssetPage'));
 const AccountingGuidePage = lazy(() => import('../pages/accounting/AccountingGuidePage'));
 const PrepaidRetributionPage = lazy(() => import('../pages/accounting/PrepaidRetributionPage'));
+const LoanPage = lazy(() => import('../pages/accounting/LoanPage'));
+const LoanFormPage = lazy(() => import('../pages/accounting/LoanFormPage'));
 
 export const accountingRoutes = [
   { path: '/akuntansi/coa', element: <CoaPage /> },
@@ -26,5 +28,8 @@ export const accountingRoutes = [
   { path: '/akuntansi/aset-tetap', element: <FixedAssetPage /> },
   { path: '/akuntansi/panduan', element: <AccountingGuidePage /> },
   { path: '/akuntansi/retribusi-dibayar-dimuka', element: <PrepaidRetributionPage /> },
+  { path: '/akuntansi/pinjaman', element: <LoanPage /> },
+  { path: '/akuntansi/pinjaman/tambah', element: <LoanFormPage /> },
+  { path: '/akuntansi/pinjaman/edit/:id', element: <LoanFormPage /> },
   { path: '/akuntansi/petunjuk', element: <AccountingGuidePage /> },
 ];

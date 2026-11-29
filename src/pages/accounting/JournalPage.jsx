@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import accountingService from '../../services/accountingService';
 import SearchableSelect from '../../components/shared/SearchableSelect';
-import CreateJournalModal, { JOURNAL_TYPES } from './CreateJournalModal';
+import CreateJournalModal, { JOURNAL_FILTER_TYPES } from './CreateJournalModal';
 
 const STATUS_OPTIONS = ['', 'draft', 'submitted', 'posted', 'void'];
 
@@ -11,7 +11,7 @@ const STATUS_OPTIONS = ['', 'draft', 'submitted', 'posted', 'void'];
 const STATUS_SELECT_OPTIONS = STATUS_OPTIONS.map((s) => ({ value: s, label: s || 'Semua' }));
 const JOURNAL_TYPE_SELECT_OPTIONS = [
   { value: '', label: 'Semua' },
-  ...JOURNAL_TYPES.map((t) => ({ value: t, label: t })),
+  ...JOURNAL_FILTER_TYPES.map((t) => ({ value: t, label: t })),
 ];
 
 const statusClass = (status) => {
@@ -44,7 +44,7 @@ export default function JournalPage() {
 
   // Filters
   const [filterStatus, setFilterStatus] = useState('');
-  const [filterType, setFilterType] = useState(JOURNAL_TYPES.includes(initialType) ? initialType : '');
+  const [filterType, setFilterType] = useState(JOURNAL_FILTER_TYPES.includes(initialType) ? initialType : '');
   const [filterPeriodId, setFilterPeriodId] = useState('');
   const [periods, setPeriods] = useState([]);
 

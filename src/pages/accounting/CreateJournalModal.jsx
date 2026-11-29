@@ -10,6 +10,14 @@ export const JOURNAL_TYPES = [
   'BANK_CHARGE', 'CASH_TRANSFER', 'BANK_INTEREST',
 ];
 
+// Tipe integrasi yang perlu bisa difilter di Jurnal Umum, tetapi tidak
+// ditawarkan sebagai pilihan pembuatan jurnal manual.
+export const JOURNAL_FILTER_TYPES = [
+  ...JOURNAL_TYPES,
+  'LOAN_DISBURSEMENT',
+  'LOAN_PAYMENT',
+];
+
 // Opsi tipe jurnal untuk SearchableSelect (template selectbox aplikasi).
 const JOURNAL_TYPE_OPTIONS = JOURNAL_TYPES.map((tipe) => ({ value: tipe, label: tipe }));
 

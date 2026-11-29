@@ -24,6 +24,24 @@ const accountingService = {
   createMapping: (data) => httpClient.post(`${BASE_URL}/mappings`, data),
   deleteMapping: (id) => httpClient.delete(`${BASE_URL}/mappings/${id}`),
 
+  // Pinjaman & cerukan bank
+  getLoans: (params = {}) => httpClient.get(`${BASE_URL}/loans`, { params }),
+  getLoanOptions: (params = {}) => httpClient.get(`${BASE_URL}/loans/options`, { params }),
+  createLoan: (data) => httpClient.post(`${BASE_URL}/loans`, data),
+  previewLoan: (data) => httpClient.post(`${BASE_URL}/loans/preview`, data),
+  getLoan: (id) => httpClient.get(`${BASE_URL}/loans/${id}`),
+  updateLoan: (id, data) => httpClient.put(`${BASE_URL}/loans/${id}`, data),
+  submitLoan: (id) => httpClient.post(`${BASE_URL}/loans/${id}/submit`),
+  approveLoan: (id, data = {}) => httpClient.post(`${BASE_URL}/loans/${id}/approve`, data),
+  payLoan: (id, data) => httpClient.post(`${BASE_URL}/loans/${id}/payments`, data),
+  voidLoan: (id, data) => httpClient.post(`${BASE_URL}/loans/${id}/void`, data),
+  uploadLoanDocument: (id, formData) => httpClient.post(`${BASE_URL}/loans/${id}/document`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }),
+  getLoanDocumentUrl: (id) => httpClient.get(`${BASE_URL}/loans/${id}/document`),
+  getLoanAging: (params = {}) => httpClient.get(`${BASE_URL}/loans/aging`, { params }),
+  getLoanReconciliation: (params = {}) => httpClient.get(`${BASE_URL}/loans/reconcile`, { params }),
+
   getJournals: (params = {}) => httpClient.get(`${BASE_URL}/journals`, { params }),
   createJournal: (data) => httpClient.post(`${BASE_URL}/journals`, data),
   updateJournal: (id, data) => httpClient.put(`${BASE_URL}/journals/${id}`, data),
