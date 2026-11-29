@@ -211,6 +211,16 @@ export default function BalanceSheetPage() {
       return labels.map((label) => byLabel.get(label) ?? { label, rows: [], amount: 0 });
     }
     const source = type === 'assets' ? (report?.assets ?? []) : type === 'liabilities' ? (report?.liabilities ?? []) : (report?.equities ?? []);
+    // Pemetaan aset tetap berbasis kode (bukan teks), selaras dengan backend:
+    // 1500-1509 Tanah, 1510 Bangunan, 1520 Kendaraan, 1530 Mesin & Peralatan,
+    // 1540 Inventaris & Prasarana, 1600-1699 Akumulasi Penyusutan.
+    const fixedAssetByCode = {
+      Tanah: (kode) => kode >= 1500 && kode < 1510,
+      Bangunan: (kode) => kode === 1510,
+      Kendaraan: (kode) => kode === 1520,
+      'Mesin-mesin': (kode) => kode === 1530,
+      'Peralatan Kantor': (kode) => kode === 1540,
+    };
     return labels.map((label) => {
       const rows = source.filter((row) => {
         const text = `${row.sub_kategori || ''} ${row.nama_akun || ''}`.toLowerCase();
@@ -227,7 +237,11 @@ export default function BalanceSheetPage() {
         }
         if (label === 'Perlengkapan Kantor') return /perlengkapan/.test(text);
         if (label === 'Retribusi Dibayar Dimuka') return /retribusi|dibayar.*muka/.test(text);
-        if (['Tanah', 'Bangunan', 'Kendaraan', 'Mesin-mesin', 'Peralatan Kantor'].includes(label)) return text.includes(label.toLowerCase().replace('-', ' '));
+        if (fixedAssetByCode[label]) return fixedAssetByCode[label](Number(row.kode_akun) || 0);
+        if (label === 'Aset Tetap Lainnya') {
+          const kode = Number(row.kode_akun) || 0;
+          return kode >= 1550 && !(kode >= 1600 && kode < 1700);
+        }
         if (label.includes('Akumulasi')) return /akumulasi|penyusutan/.test(text) || /^16/.test(String(row.kode_akun));
         if (label === 'Utang Usaha') return /utang vendor|utang usaha|supplier/.test(text) || /^21(0|1)/.test(String(row.kode_akun));
         if (label.includes('Jangka Pendek')) return /bank|cerukan|jangka pendek/.test(text);
