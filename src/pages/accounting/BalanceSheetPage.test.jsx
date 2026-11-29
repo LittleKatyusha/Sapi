@@ -364,6 +364,9 @@ describe('BalanceSheetPage', () => {
 
     const pinjamanRow = screen.getByRole('row', { name: /Pinjaman Jangka Pendek dan Cerukan Bank/ });
     expect(within(pinjamanRow).getByText('3.000.000')).toBeInTheDocument();
+    // 2110 tidak boleh ikut ke Pinjaman meski sub_kategori-nya "Jangka Pendek".
+    expect(within(pinjamanRow).queryByText('1.000.000')).not.toBeInTheDocument();
+    expect(within(utangRow).queryByText('3.000.000')).not.toBeInTheDocument();
 
     const lainRow = screen.getByRole('row', { name: /Utang Lain-lain/ });
     expect(within(lainRow).getByText('2.000.000')).toBeInTheDocument();
