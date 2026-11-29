@@ -325,4 +325,47 @@ describe('BalanceSheetPage', () => {
     const asetLainRow = screen.getByRole('row', { name: /Aset Tetap Lainnya/ });
     expect(within(asetLainRow).getByText('4.000.000')).toBeInTheDocument();
   });
+
+  it('fallback memetakan liabilitas berdasarkan kode tanpa mencampur pinjaman', async () => {
+    accountingService.getBalanceSheet.mockResolvedValue({
+      data: {
+        ...mockReport,
+        fixed_lines: undefined,
+        assets: [],
+        liabilities: [
+          { id: 401, kode_akun: '2110', nama_akun: 'Hutang Supplier', amount: 1000000 },
+          { id: 402, kode_akun: '2105', nama_akun: 'Utang Bank Jangka Pendek Lain', amount: 2000000 },
+          { id: 403, kode_akun: '2130', nama_akun: 'Hutang Bank Jangka Pendek', amount: 3000000 },
+        ],
+        total_asset: 0,
+        total_liability: 6000000,
+        total_equity: 0,
+        total_liability_equity: 6000000,
+        is_balanced: false,
+      },
+    });
+
+    render(<BalanceSheetPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/PT Ternak Jaya/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Tampilkan/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('row', { name: /Utang Usaha/ })).toBeInTheDocument();
+    });
+
+    const utangRow = screen.getByRole('row', { name: /Utang Usaha/ });
+    expect(within(utangRow).getByText('1.000.000')).toBeInTheDocument();
+    // 2105 bukan utang usaha: tidak boleh ikut ke baris Utang Usaha.
+    expect(within(utangRow).queryByText('2.000.000')).not.toBeInTheDocument();
+
+    const pinjamanRow = screen.getByRole('row', { name: /Pinjaman Jangka Pendek dan Cerukan Bank/ });
+    expect(within(pinjamanRow).getByText('3.000.000')).toBeInTheDocument();
+
+    const lainRow = screen.getByRole('row', { name: /Utang Lain-lain/ });
+    expect(within(lainRow).getByText('2.000.000')).toBeInTheDocument();
+  });
 });

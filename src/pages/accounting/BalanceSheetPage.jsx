@@ -221,6 +221,20 @@ export default function BalanceSheetPage() {
       'Mesin-mesin': (kode) => kode === 1530,
       'Peralatan Kantor': (kode) => kode === 1540,
     };
+    // Pemetaan liabilitas berbasis kode, selaras dengan fixedLineLabel backend.
+    const liabilityByCode = {
+      'Utang Usaha': (kode) => kode === 2110,
+      'Hutang HO (Intercompany)': (kode) => kode === 2120,
+      'Pinjaman Jangka Pendek dan Cerukan Bank': (kode) => kode === 2130,
+      'Uang Muka Pelanggan/Pendapatan Diterima Di muka': (kode) => kode === 2170,
+      'Utang Beban (Akrual)': (kode) => kode === 2160,
+      'Utang Pajak': (kode) => kode === 2150,
+      'Utang Lain-lain': (kode) => kode >= 2100 && kode < 2500
+        && ![2110, 2120, 2130, 2150, 2160, 2170].includes(kode),
+      'Utang Bank Jangka Panjang': (kode) => kode === 2510,
+      'Utang Leasing': (kode) => kode === 2520,
+      'Utang Jangka Panjang Lainnya': (kode) => kode >= 2500 && ![2510, 2520].includes(kode),
+    };
     return labels.map((label) => {
       const rows = source.filter((row) => {
         const text = `${row.sub_kategori || ''} ${row.nama_akun || ''}`.toLowerCase();
@@ -247,13 +261,7 @@ export default function BalanceSheetPage() {
           return kode >= 1550 && !(kode >= 1600 && kode < 1700 && isAkumulasi);
         }
         if (label.includes('Akumulasi')) return /akumulasi|penyusutan/.test(text);
-        if (label === 'Utang Usaha') return /utang vendor|utang usaha|supplier/.test(text) || /^21(0|1)/.test(String(row.kode_akun));
-        if (label.includes('Jangka Pendek')) return /bank|cerukan|jangka pendek/.test(text);
-        if (label.includes('Uang Muka')) return /uang muka|diterima.*muka/.test(text);
-        if (label === 'Utang Lain-lain') return /lain|pemilik|pribadi/.test(text);
-        if (label === 'Utang Pajak') return /pajak|ppn/.test(text);
-        if (label.includes('Jangka Panjang')) return /jangka panjang|bank/.test(text) || /^25/.test(String(row.kode_akun));
-        if (label === 'Utang Leasing') return /leasing|pembiayaan/.test(text);
+        if (liabilityByCode[label]) return liabilityByCode[label](Number(row.kode_akun) || 0);
         if (label === 'Modal Awal') return !/ditahan|prive/.test(text);
         if (label === 'Laba Ditahan') return /ditahan/.test(text);
         if (label === 'Prive') return /prive/.test(text);
