@@ -213,7 +213,7 @@ export default function LoanPage() {
       if (statusFilter) params.status = statusFilter;
       if (jenisFilter) params.jenis = jenisFilter;
 
-      const r = await accountingService.getLoans(params);
+       const r = await accountingService.getLoans(params);
       if (requestId !== requestRef.current) return;
       const payload = r?.data ?? {};
       const items = payload.items ?? [];
@@ -316,7 +316,7 @@ export default function LoanPage() {
     try {
       await fn();
       setSuccess(message);
-      await load();
+       await load({ silent: true });
       if (tab === 'aging') await loadAging();
     } catch (e) {
       setError(e?.response?.data?.message || e.message || 'Aksi gagal.');
@@ -611,7 +611,7 @@ export default function LoanPage() {
         <LoanDetailModal
           loanId={detailId}
           onClose={() => setDetailId(null)}
-          onChanged={async () => { await load(); if (tab === 'aging') await loadAging(); }}
+           onChanged={async () => { await load({ silent: true }); if (tab === 'aging') await loadAging(); }}
         />
       )}
 
@@ -620,7 +620,7 @@ export default function LoanPage() {
           loan={payLoan}
           options={loanOptions}
           onClose={() => setPayLoan(null)}
-          onSaved={async () => { setPayLoan(null); setSuccess('Pembayaran pinjaman berhasil diposting.'); await load(); if (tab === 'aging') await loadAging(); }}
+          onSaved={async () => { setPayLoan(null); setSuccess('Pembayaran pinjaman berhasil diposting.'); await load({ silent: true }); if (tab === 'aging') await loadAging(); }}
         />
       )}
     </div>

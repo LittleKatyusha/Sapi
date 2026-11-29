@@ -24,6 +24,7 @@ export default function ReceivablePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [notice, setNotice] = useState(null);
   const [search, setSearch] = useState('');
   const [formRow, setFormRow] = useState(undefined);
   const [payRow, setPayRow] = useState(null);
@@ -41,9 +42,9 @@ export default function ReceivablePage() {
     })();
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ silent = false } = {}) => {
     if (!settingId) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError('');
     try {
       const [listResponse, optionResponse] = await Promise.all([
@@ -60,20 +61,26 @@ export default function ReceivablePage() {
     } catch (e) {
       setError(e?.response?.data?.message || e.message || 'Gagal memuat piutang.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [settingId, search]);
 
   useEffect(() => { load(); }, [load]);
 
+  const refresh = useCallback(() => load({ silent: true }), [load]);
+
   const action = async (fn, message) => {
     setError(''); setSuccess('');
+    setNotice({ type: 'loading', message: 'Memproses aksi piutang...' });
     try {
       await fn();
       setSuccess(message);
-      await load();
+      setNotice({ type: 'success', message });
+      await refresh();
     } catch (e) {
-      setError(e?.response?.data?.message || e.message || 'Aksi gagal.');
+      const message = e?.response?.data?.message || e.message || 'Aksi gagal.';
+      setError(message);
+      setNotice({ type: 'error', message });
     }
   };
 
@@ -114,6 +121,7 @@ export default function ReceivablePage() {
 
       {error && <div className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</div>}
       {success && <div className="shrink-0 rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">{success}</div>}
+      {notice && <div role="status" className={`fixed right-4 top-4 z-[60] max-w-sm rounded-lg border px-4 py-3 text-sm shadow-lg ${notice.type === 'error' ? 'border-red-200 bg-red-50 text-red-700' : notice.type === 'loading' ? 'border-blue-200 bg-blue-50 text-blue-700' : notice.type === 'warning' ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-green-200 bg-green-50 text-green-700'}`}>{notice.message}</div>}
 
       <div className="grid shrink-0 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -203,7 +211,9 @@ export default function ReceivablePage() {
           options={options}
           row={formRow}
           onClose={() => setFormRow(undefined)}
-          onSaved={async (warning) => { setFormRow(undefined); setSuccess(warning || 'Piutang berhasil disimpan sebagai draft.'); await load(); }}
+           onProcessing={() => setNotice({ type: 'loading', message: formRow?.id ? 'Menyimpan perubahan piutang...' : 'Menyimpan piutang...' })}
+           onError={(message) => setNotice({ type: 'error', message })}
+           onSaved={async (warning) => { const message = warning || 'Piutang berhasil disimpan sebagai draft.'; setFormRow(undefined); setSuccess(message); setNotice({ type: warning ? 'warning' : 'success', message }); await refresh(); }}
         />
       )}
       {payRow && (
@@ -211,7 +221,9 @@ export default function ReceivablePage() {
           row={payRow}
           options={options}
           onClose={() => setPayRow(null)}
-          onSaved={async () => { setPayRow(null); setSuccess('Penerimaan piutang berhasil diposting.'); await load(); }}
+           onProcessing={() => setNotice({ type: 'loading', message: 'Memposting penerimaan piutang...' })}
+           onError={(message) => setNotice({ type: 'error', message })}
+           onSaved={async () => { const message = 'Penerimaan piutang berhasil diposting.'; setPayRow(null); setSuccess(message); setNotice({ type: 'success', message }); await refresh(); }}
         />
       )}
     </div>

@@ -11,8 +11,8 @@ export default function LoanDetailModal({ loanId, onClose, onChanged }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const r = await accountingService.getLoan(loanId);
       setLoan(r?.data ?? null);
@@ -30,7 +30,7 @@ export default function LoanDetailModal({ loanId, onClose, onChanged }) {
     setError('');
     try {
       await fn();
-      await load();
+      await load({ silent: true });
       await onChanged?.();
     } catch (e) {
       setError(e?.response?.data?.message || e.message || 'Aksi gagal.');

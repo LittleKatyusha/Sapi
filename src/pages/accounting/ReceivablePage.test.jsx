@@ -35,13 +35,14 @@ describe('ReceivablePage', () => {
           jatuh_tempo: '2026-12-29',
           nilai: 10000000,
           outstanding: 6000000,
-          status: 'posted',
+          status: 'draft',
           payments: [],
         }],
         total_nilai: 10000000,
         total_outstanding: 6000000,
       },
     });
+    accountingService.postReceivable.mockResolvedValue({ data: {} });
   });
 
   it('menampilkan daftar piutang', async () => {
@@ -72,5 +73,17 @@ describe('ReceivablePage', () => {
     expect(screen.getByText('Office / Unit')).toBeInTheDocument();
     expect(screen.getByText('Dokumen Pendukung')).toBeInTheDocument();
     expect(screen.getByText('Akun Lawan (Otomatis)')).toBeInTheDocument();
+  });
+
+  it('memuat ulang data secara silent setelah posting', async () => {
+    render(<ReceivablePage />);
+    await screen.findByText('Pelanggan Uji');
+    const initialLoads = accountingService.getReceivables.mock.calls.length;
+
+    fireEvent.click(screen.getByText('Posting'));
+
+    await waitFor(() => expect(accountingService.postReceivable).toHaveBeenCalledWith(1));
+    await waitFor(() => expect(accountingService.getReceivables.mock.calls.length).toBeGreaterThan(initialLoads));
+    expect(screen.getByText('Pelanggan Uji')).toBeInTheDocument();
   });
 });

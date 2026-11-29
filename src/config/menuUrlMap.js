@@ -110,7 +110,8 @@ export const MENU_URL_MAPPING = {
  * Falls back to `/${cleanUrl}` if no mapping exists.
  */
 export const normalizeMenuUrl = (url) => {
-  if (!url || url === '#') return url;
+  // Preserve virtual parent anchors; they toggle children and have no route.
+  if (!url || url === '#' || url.startsWith('#') || url.startsWith('/#')) return url;
   const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
   return MENU_URL_MAPPING[cleanUrl] || `/${cleanUrl}`;
 };

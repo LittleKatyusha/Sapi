@@ -15,7 +15,7 @@ const PIHAK_FALLBACK = [
   { value: 'other', label: 'Lainnya' },
 ];
 
-export default function ReceivableFormModal({ settingId, options, row, onClose, onSaved }) {
+export default function ReceivableFormModal({ settingId, options, row, onClose, onSaved, onProcessing, onError }) {
   const lawanOptions = (options?.lawan_accounts ?? []).map((a) => ({ value: a.id, label: `${a.kode_akun} - ${a.nama_akun}` }));
   const bankOptions = (options?.bank_accounts ?? []).map((a) => ({ value: a.id, label: `${a.kode_akun} - ${a.nama_akun}` }));
   const officeOptions = (options?.offices ?? []).map((o) => ({ value: o.id, label: o.name }));
@@ -72,6 +72,7 @@ export default function ReceivableFormModal({ settingId, options, row, onClose, 
     if (!form.coa_bank_id) return setError('Rekening bank penerimaan wajib dipilih.');
 
     setSaving(true);
+    onProcessing?.();
     try {
       const payload = {
         setting_id: settingId,
@@ -105,7 +106,9 @@ export default function ReceivableFormModal({ settingId, options, row, onClose, 
       await onSaved?.(warning);
     } catch (e) {
       const data = e?.response?.data?.data;
-      setError((data && typeof data === 'object' ? Object.values(data).flat().join(' ') : null) || e?.response?.data?.message || e.message || 'Gagal menyimpan piutang.');
+      const message = (data && typeof data === 'object' ? Object.values(data).flat().join(' ') : null) || e?.response?.data?.message || e.message || 'Gagal menyimpan piutang.';
+      setError(message);
+      onError?.(message);
     } finally {
       setSaving(false);
     }

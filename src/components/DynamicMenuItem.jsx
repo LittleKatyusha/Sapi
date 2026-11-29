@@ -63,7 +63,8 @@ const DynamicMenuItem = ({
   if (hasChildren) {
     // Menu dengan submenu
     // Check if this menu also has a URL (child+parent case)
-    const hasUrl = item.url && item.url !== '#';
+    // Hash-only URLs are virtual grouping anchors, not navigable pages.
+    const hasUrl = item.url && item.url !== '#' && !item.url.startsWith('#') && !item.url.startsWith('/#');
     
     return (
       <li>

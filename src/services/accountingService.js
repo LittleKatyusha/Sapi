@@ -25,11 +25,11 @@ const accountingService = {
   deleteMapping: (id) => httpClient.delete(`${BASE_URL}/mappings/${id}`),
 
   // Pinjaman & cerukan bank
-  getLoans: (params = {}) => httpClient.get(`${BASE_URL}/loans`, { params }),
-  getLoanOptions: (params = {}) => httpClient.get(`${BASE_URL}/loans/options`, { params }),
+  getLoans: (params = {}) => httpClient.get(`${BASE_URL}/loans`, { params, cache: false }),
+  getLoanOptions: (params = {}) => httpClient.get(`${BASE_URL}/loans/options`, { params, cache: false }),
   createLoan: (data) => httpClient.post(`${BASE_URL}/loans`, data),
   previewLoan: (data) => httpClient.post(`${BASE_URL}/loans/preview`, data),
-  getLoan: (id) => httpClient.get(`${BASE_URL}/loans/${id}`),
+  getLoan: (id) => httpClient.get(`${BASE_URL}/loans/${id}`, { cache: false }),
   updateLoan: (id, data) => httpClient.put(`${BASE_URL}/loans/${id}`, data),
   submitLoan: (id) => httpClient.post(`${BASE_URL}/loans/${id}/submit`),
   approveLoan: (id, data = {}) => httpClient.post(`${BASE_URL}/loans/${id}/approve`, data),
@@ -38,9 +38,9 @@ const accountingService = {
   uploadLoanDocument: (id, formData) => httpClient.post(`${BASE_URL}/loans/${id}/document`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   }),
-  getLoanDocumentUrl: (id) => httpClient.get(`${BASE_URL}/loans/${id}/document`),
-  getLoanAging: (params = {}) => httpClient.get(`${BASE_URL}/loans/aging`, { params }),
-  getLoanReconciliation: (params = {}) => httpClient.get(`${BASE_URL}/loans/reconcile`, { params }),
+  getLoanDocumentUrl: (id) => httpClient.get(`${BASE_URL}/loans/${id}/document`, { cache: false }),
+  getLoanAging: (params = {}) => httpClient.get(`${BASE_URL}/loans/aging`, { params, cache: false }),
+  getLoanReconciliation: (params = {}) => httpClient.get(`${BASE_URL}/loans/reconcile`, { params, cache: false }),
 
   // Piutang non-usaha (Piutang Pendapatan 1230 & Piutang Lain-lain 1240)
   getReceivables: (params = {}) => httpClient.get(`${BASE_URL}/receivables`, { params }),

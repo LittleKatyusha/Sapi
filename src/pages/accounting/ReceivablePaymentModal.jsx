@@ -8,7 +8,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const digits = (value) => String(value ?? '').replace(/[^0-9]/g, '');
 const display = (value) => (digits(value) ? Number(digits(value)).toLocaleString('id-ID') : '');
 
-export default function ReceivablePaymentModal({ row, options, onClose, onSaved }) {
+export default function ReceivablePaymentModal({ row, options, onClose, onSaved, onProcessing, onError }) {
   const bankOptions = (options?.bank_accounts ?? []).map((a) => ({ value: a.id, label: `${a.kode_akun} - ${a.nama_akun}` }));
   const defaultBank = row?.coa_bank_id || options?.coa_bank?.id || bankOptions[0]?.value || '';
   const [form, setForm] = useState({
@@ -34,6 +34,7 @@ export default function ReceivablePaymentModal({ row, options, onClose, onSaved 
     if (Number(form.nilai) <= 0) return setError('Nilai pelunasan harus lebih dari nol.');
     if (!form.coa_bank_id) return setError('Rekening penerimaan wajib dipilih.');
     setSaving(true);
+    onProcessing?.();
     try {
       await accountingService.payReceivable(row.id, {
         tanggal: form.tanggal,
@@ -44,7 +45,9 @@ export default function ReceivablePaymentModal({ row, options, onClose, onSaved 
       await onSaved?.();
     } catch (e) {
       const data = e?.response?.data?.data;
-      setError((data && typeof data === 'object' ? Object.values(data).flat().join(' ') : null) || e?.response?.data?.message || e.message || 'Gagal memposting penerimaan piutang.');
+      const message = (data && typeof data === 'object' ? Object.values(data).flat().join(' ') : null) || e?.response?.data?.message || e.message || 'Gagal memposting penerimaan piutang.';
+      setError(message);
+      onError?.(message);
     } finally {
       setSaving(false);
     }
