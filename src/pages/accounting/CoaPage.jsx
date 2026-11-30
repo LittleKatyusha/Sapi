@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, FileSpreadsheet, Printer } from 'lucide-react';
+import { Download, FileSpreadsheet, Printer, RefreshCw } from 'lucide-react';
 import accountingService from '../../services/accountingService';
 import downloadPdf from '../../utils/downloadPdf';
 import SearchableSelect from '../../components/shared/SearchableSelect';
@@ -84,6 +84,13 @@ export default function CoaPage() {
   const [error, setError] = useState('');
   const [viewMode, setViewMode] = useState('tree'); // 'tree' | 'flat'
   const [activeTab, setActiveTab] = useState('aktif'); // 'aktif' | 'nonaktif'
+  const [settings, setSettings] = useState([]);
+  const [reclassForm, setReclassForm] = useState({
+    setting_id: '', from_coa_id: '', to_coa_id: '', tanggal_mulai: '', tanggal_selesai: '',
+    ref_table: '', tipe_jurnal: '', alasan: '',
+  });
+  const [reclassSaving, setReclassSaving] = useState(false);
+  const [reclassMessage, setReclassMessage] = useState('');
 
   const loadAccounts = async () => {
     try {
@@ -99,6 +106,39 @@ export default function CoaPage() {
   };
 
   useEffect(() => { loadAccounts(); }, []);
+
+  useEffect(() => {
+    Promise.resolve(accountingService.getSettings())
+      .then((response) => setSettings(response?.data ?? []))
+      .catch(() => setSettings([]));
+  }, []);
+
+  const submitReclassification = async (event) => {
+    event.preventDefault();
+    if (!window.confirm('COA pada histori jurnal yang cocok akan dipindahkan. Lanjutkan?')) return;
+    try {
+      setReclassSaving(true);
+      setReclassMessage('');
+      const payload = {
+        ...reclassForm,
+        setting_id: Number(reclassForm.setting_id),
+        from_coa_id: Number(reclassForm.from_coa_id),
+        to_coa_id: Number(reclassForm.to_coa_id),
+        tanggal_mulai: reclassForm.tanggal_mulai || undefined,
+        tanggal_selesai: reclassForm.tanggal_selesai || undefined,
+        ref_table: reclassForm.ref_table || undefined,
+        tipe_jurnal: reclassForm.tipe_jurnal || undefined,
+      };
+      const response = await accountingService.reclassifyCoaHistory(payload);
+      const result = response?.data;
+      setReclassMessage(`Berhasil: ${result?.journal_line_count ?? 0} baris jurnal dipindahkan.`);
+      setReclassForm((current) => ({ ...current, from_coa_id: '', to_coa_id: '', alasan: '' }));
+    } catch (exception) {
+      setReclassMessage(exception.message || 'Gagal melakukan reklasifikasi histori.');
+    } finally {
+      setReclassSaving(false);
+    }
+  };
 
   const handlePrintPdf = async () => {
     try {
@@ -326,6 +366,47 @@ export default function CoaPage() {
               {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Tambah Akun'}
             </button>
           </div>
+        </div>
+      </form>
+
+      <form onSubmit={submitReclassification} className="space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm md:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-amber-950">Reklasifikasi Histori COA</h2>
+            <p className="mt-1 text-sm text-amber-800">Memindahkan COA jurnal lama tanpa mengubah nilai debit/kredit. Periode tertutup ditolak.</p>
+          </div>
+          <RefreshCw className="h-5 w-5 text-amber-700" />
+        </div>
+        {reclassMessage && <div className="rounded-lg border border-amber-300 bg-white p-3 text-sm text-amber-900">{reclassMessage}</div>}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <label className="text-sm text-gray-700">Entitas
+            <select required value={reclassForm.setting_id} onChange={(e) => setReclassForm({ ...reclassForm, setting_id: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2">
+              <option value="">Pilih entitas</option>
+              {settings.map((setting) => <option key={setting.id} value={setting.id}>{setting.nama_perusahaan || setting.entitas}</option>)}
+            </select>
+          </label>
+          <label className="text-sm text-gray-700">COA Lama
+            <select required value={reclassForm.from_coa_id} onChange={(e) => setReclassForm({ ...reclassForm, from_coa_id: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2">
+              <option value="">Pilih COA lama</option>
+              {accounts.filter((account) => account.is_posting).map((account) => <option key={account.id} value={account.id}>{account.kode_akun} - {account.nama_akun}{account.is_active ? '' : ' (nonaktif)'}</option>)}
+            </select>
+          </label>
+          <label className="text-sm text-gray-700">COA Baru
+            <select required value={reclassForm.to_coa_id} onChange={(e) => setReclassForm({ ...reclassForm, to_coa_id: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2">
+              <option value="">Pilih COA baru</option>
+              {activeAccounts.filter((account) => account.is_posting).map((account) => <option key={account.id} value={account.id}>{account.kode_akun} - {account.nama_akun}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+          <label className="text-sm text-gray-700">Tanggal mulai<input type="date" value={reclassForm.tanggal_mulai} onChange={(e) => setReclassForm({ ...reclassForm, tanggal_mulai: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2" /></label>
+          <label className="text-sm text-gray-700">Tanggal selesai<input type="date" value={reclassForm.tanggal_selesai} onChange={(e) => setReclassForm({ ...reclassForm, tanggal_selesai: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2" /></label>
+          <label className="text-sm text-gray-700">Referensi modul<input value={reclassForm.ref_table} onChange={(e) => setReclassForm({ ...reclassForm, ref_table: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2" placeholder="tr_pembelian_ho (opsional)" /></label>
+          <label className="text-sm text-gray-700">Tipe jurnal<input value={reclassForm.tipe_jurnal} onChange={(e) => setReclassForm({ ...reclassForm, tipe_jurnal: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2" placeholder="PURCHASE (opsional)" /></label>
+        </div>
+        <div className="flex flex-col gap-3 md:flex-row md:items-end">
+          <label className="flex-1 text-sm text-gray-700">Alasan wajib<textarea required minLength={5} value={reclassForm.alasan} onChange={(e) => setReclassForm({ ...reclassForm, alasan: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2" rows="2" placeholder="Contoh: penyelarasan COA pembelian sapi" /></label>
+          <button type="submit" disabled={reclassSaving} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-800 disabled:opacity-50">{reclassSaving ? 'Memproses...' : 'Terapkan ke Histori'}</button>
         </div>
       </form>
 

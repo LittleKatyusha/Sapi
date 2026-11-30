@@ -154,6 +154,8 @@ export const pageTitleMap = {
 
   // Accounting Module
   '/akuntansi/coa': 'Chart of Accounts (COA)',
+  '/akuntansi/reklasifikasi-coa': 'Reklasifikasi COA',
+  '/system/reklasifikasi-coa': 'Reklasifikasi COA',
   '/akuntansi/jurnal': 'Jurnal Umum',
   '/akuntansi/buku-besar': 'Buku Besar',
   '/akuntansi/neraca-saldo': 'Neraca Saldo',

@@ -18,6 +18,7 @@ const LoanFormPage = lazy(() => import('../pages/accounting/LoanFormPage'));
 
 export const accountingRoutes = [
   { path: '/akuntansi/coa', element: <CoaPage /> },
+  { path: '/akuntansi/reklasifikasi-coa', element: <CoaPage /> },
   { path: '/akuntansi/jurnal', element: <JournalPage /> },
   { path: '/akuntansi/buku-besar', element: <LedgerPage /> },
   { path: '/akuntansi/neraca-saldo', element: <TrialBalancePage /> },

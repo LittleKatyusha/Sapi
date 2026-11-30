@@ -93,6 +93,7 @@ const RolePage = lazy(() => import('./pages/system/RolePage'));
 const MenuManagementPage = lazy(() => import('./pages/system/MenuManagementPage'));
 const UsersPage = lazy(() => import('./pages/system/UsersPage'));
 const ManualJobPage = lazy(() => import('./pages/system/ManualJobPage'));
+const CoaReclassificationPage = lazy(() => import('./pages/system/CoaReclassificationPage'));
 
 // HO Pages - Lazy loaded
 const PembelianHOPage = lazy(() => import('./pages/ho/pembelian/PembelianHOPage'));
@@ -405,6 +406,7 @@ function AppSecure() {
 
               {/* Accounting Routes */}
               <Route path="/akuntansi/coa" element={<CoaPage />} />
+              <Route path="/akuntansi/reklasifikasi-coa" element={<CoaPage />} />
               <Route path="/akuntansi/jurnal" element={<JournalPage />} />
               <Route path="/akuntansi/buku-besar" element={<LedgerPage />} />
               <Route path="/akuntansi/neraca-saldo" element={<TrialBalancePage />} />
@@ -754,6 +756,7 @@ function AppSecure() {
               <Route path="/system/users" element={<UsersPage />} />
               <Route path="/system/menu-management" element={<MenuManagementPage />} />
               <Route path="/system/manual-job" element={<ManualJobPage />} />
+              <Route path="/system/reklasifikasi-coa" element={<CoaReclassificationPage />} />
 
               {/* Legacy redirect: keuangan/pengeluaran → /ho/keuangan/pengeluaran */}
               <Route path="/keuangan/pengeluaran" element={<Navigate to="/ho/keuangan/pengeluaran" replace />} />

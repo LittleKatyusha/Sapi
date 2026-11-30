@@ -5,6 +5,7 @@ const RolePage = lazy(() => import('../pages/system/RolePage'));
 const MenuManagementPage = lazy(() => import('../pages/system/MenuManagementPage'));
 const UsersPage = lazy(() => import('../pages/system/UsersPage'));
 const ManualJobPage = lazy(() => import('../pages/system/ManualJobPage'));
+const CoaReclassificationPage = lazy(() => import('../pages/system/CoaReclassificationPage'));
 
 export const systemRoutes = [
   {
@@ -26,5 +27,9 @@ export const systemRoutes = [
   {
     path: '/system/manual-job',
     element: <ManualJobPage />
+  },
+  {
+    path: '/system/reklasifikasi-coa',
+    element: <CoaReclassificationPage />
   }
 ];

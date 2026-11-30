@@ -19,6 +19,7 @@ const accountingService = {
   createCoa: (data) => httpClient.post(`${BASE_URL}/coa`, data),
   updateCoa: (id, data) => httpClient.put(`${BASE_URL}/coa/${id}`, data),
   deleteCoa: (id) => httpClient.delete(`${BASE_URL}/coa/${id}`),
+  reclassifyCoaHistory: (data) => httpClient.post(`${BASE_URL}/coa/reclassify-history`, data),
 
   getMappings: (params = {}) => httpClient.get(`${BASE_URL}/mappings`, { params }),
   createMapping: (data) => httpClient.post(`${BASE_URL}/mappings`, data),
