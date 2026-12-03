@@ -1,7 +1,7 @@
 // Service Worker for Production Caching
-const CACHE_NAME = 'dashboard-sapi-v1.0.1';
-const STATIC_CACHE = 'static-v1.0.1';
-const DYNAMIC_CACHE = 'dynamic-v1.0.1';
+const CACHE_NAME = 'dashboard-sapi-v1.0.14';
+const STATIC_CACHE = 'static-v1.0.14';
+const DYNAMIC_CACHE = 'dynamic-v1.0.14';
 
 // Assets to cache immediately on install
 // ponytail: empty for dev; populate with hashed filenames from build manifest for production
@@ -82,10 +82,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Handle static assets with cache-first strategy
-  if (request.destination === 'script' || 
-      request.destination === 'style' || 
-      request.destination === 'image') {
+  // Script & style: network-first agar update aplikasi tidak tertahan cache.
+  if (request.destination === 'script' || request.destination === 'style') {
+    event.respondWith(networkFirstStrategy(request));
+    return;
+  }
+
+  // Gambar: cache-first (jarang berubah, hemat bandwidth).
+  if (request.destination === 'image') {
     event.respondWith(cacheFirstStrategy(request));
     return;
   }

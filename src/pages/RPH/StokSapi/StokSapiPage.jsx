@@ -13,6 +13,10 @@ import PotongPaksaModal from './modals/PotongPaksaModal';
 import SapiMatiModal from './modals/SapiMatiModal';
 import PotongSapiBiasaModal from './modals/PotongSapiBiasaModal';
 import BeriPakanKonsentratModal from './modals/BeriPakanKonsentratModal';
+import OpnameKandangModal from './modals/OpnameKandangModal';
+import OpnameStokModal from '../Persediaan/PersediaanHasilPotongRph/modals/OpnameStokModal';
+import OpnameHasilPotongHistoryModal from '../Persediaan/PersediaanHasilPotongRph/modals/OpnameHasilPotongHistoryModal';
+import PersediaanHasilPotongService from '../../../services/persediaanHasilPotongService';
 
 const TABS = [
   { id: 'ringkas', label: 'Ringkas', icon: Package },
@@ -38,11 +42,50 @@ const StokSapiPage = () => {
   const [stokDetailRefreshKey, setStokDetailRefreshKey] = useState(0);
   const [selectedCowForAction, setSelectedCowForAction] = useState(null);
 
+  // P3.1 — opname ternak per eartag.
+  const [opnameItem, setOpnameItem] = useState(null);
+  const [opnameModalOpen, setOpnameModalOpen] = useState(false);
+  const [historyItem, setHistoryItem] = useState(null);
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  // P3.2 — opname ekor per kandang (mati/hilang).
+  const [kandangModalOpen, setKandangModalOpen] = useState(false);
+  const [kandangHistoryModalOpen, setKandangHistoryModalOpen] = useState(false);
+  // P3.3 — badge sesi opname ternak/kandang yang masih menunggu keputusan.
+  const [opnamePending, setOpnamePending] = useState({ ternak: 0, kandang: 0 });
+
+  useEffect(() => {
+    let active = true;
+
+    const loadPending = async () => {
+      const [ternak, kandang] = await Promise.all([
+        PersediaanHasilPotongService.opnameSummary('ternak'),
+        PersediaanHasilPotongService.opnameSummary('ternak_kandang'),
+      ]);
+
+      if (!active) return;
+
+      setOpnamePending({
+        ternak: Number(ternak?.data?.pending || 0),
+        kandang: Number(kandang?.data?.pending || 0),
+      });
+    };
+
+    loadPending();
+
+    return () => { active = false; };
+  }, [office, stokDetailRefreshKey]);
+
   useEffect(() => {
     setPotongPaksaModalOpen(false);
     setSapiMatiModalOpen(false);
     setPotongSapiBiasaModalOpen(false);
     setBeriPakanModalOpen(false);
+    setOpnameModalOpen(false);
+    setHistoryModalOpen(false);
+    setKandangModalOpen(false);
+    setKandangHistoryModalOpen(false);
+    setOpnameItem(null);
+    setHistoryItem(null);
     setSelectedCowForAction(null);
   }, [office]);
 
@@ -86,6 +129,42 @@ const StokSapiPage = () => {
     setBeriPakanModalOpen(true);
   }, []);
 
+  const handleOpenOpname = useCallback((row) => {
+    setOpnameItem(row);
+    setOpnameModalOpen(true);
+  }, []);
+
+  const handleOpnameClose = useCallback(() => {
+    setOpnameModalOpen(false);
+    setOpnameItem(null);
+  }, []);
+
+  const handleOpnameSuccess = useCallback(() => {
+    setOpnameModalOpen(false);
+    setOpnameItem(null);
+    setStokDetailRefreshKey((prev) => prev + 1);
+  }, []);
+
+  const handleOpenHistory = useCallback((row) => {
+    setHistoryItem(row);
+    setHistoryModalOpen(true);
+  }, []);
+
+  const handleHistoryClose = useCallback(() => {
+    setHistoryModalOpen(false);
+    setHistoryItem(null);
+  }, []);
+
+  const handleHistoryChanged = useCallback(() => {
+    setStokDetailRefreshKey((prev) => prev + 1);
+  }, []);
+
+  const handleKandangSuccess = useCallback(() => {
+    setKandangModalOpen(false);
+    setKandangHistoryModalOpen(true);
+    setStokDetailRefreshKey((prev) => prev + 1);
+  }, []);
+
   const handleBeriPakanClose = useCallback(() => {
     setBeriPakanModalOpen(false);
   }, []);
@@ -109,6 +188,11 @@ const StokSapiPage = () => {
                 <h1 className="text-lg font-bold text-gray-900">Stok Sapi</h1>
                 <p className="text-sm text-gray-500">Manajemen stok sapi di RPH</p>
               </div>
+              {opnamePending.ternak + opnamePending.kandang > 0 && (
+                <span className="rounded-full bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-800">
+                  {opnamePending.ternak + opnamePending.kandang} sesi opname menunggu
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
@@ -120,6 +204,24 @@ const StokSapiPage = () => {
               >
                 <Plus className="h-4 w-4" />
                 Tambah Anakan
+              </button>
+              <button
+                type="button"
+                disabled={!!needsOffice}
+                onClick={() => setKandangModalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-medium text-sky-700 hover:bg-sky-100 disabled:opacity-50"
+              >
+                <ClipboardList className="h-4 w-4" />
+                Opname Kandang
+              </button>
+              <button
+                type="button"
+                disabled={!!needsOffice}
+                onClick={() => setKandangHistoryModalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <ClipboardList className="h-4 w-4" />
+                Riwayat Opname Kandang
               </button>
               <button
                 type="button"
@@ -186,6 +288,8 @@ const StokSapiPage = () => {
                 onPotongPaksa={handlePotongPaksa}
                 onPotongSapiBiasa={handlePotongSapiBiasa}
                 onSapiMati={handleSapiMati}
+                onOpenOpname={handleOpenOpname}
+                onOpenHistory={handleOpenHistory}
               />
             )}
             {activeTab === 'potongsapi' && (
@@ -225,6 +329,32 @@ const StokSapiPage = () => {
         isOpen={beriPakanModalOpen}
         onClose={handleBeriPakanClose}
         onSuccess={handleBeriPakanSuccess}
+      />
+      <OpnameStokModal
+        isOpen={opnameModalOpen}
+        onClose={handleOpnameClose}
+        onSuccess={handleOpnameSuccess}
+        type="ternak"
+        item={opnameItem}
+      />
+      <OpnameHasilPotongHistoryModal
+        isOpen={historyModalOpen}
+        onClose={handleHistoryClose}
+        type="ternak"
+        item={historyItem}
+        onChanged={handleHistoryChanged}
+      />
+      <OpnameKandangModal
+        isOpen={kandangModalOpen}
+        onClose={() => setKandangModalOpen(false)}
+        onSuccess={handleKandangSuccess}
+      />
+      <OpnameHasilPotongHistoryModal
+        isOpen={kandangHistoryModalOpen}
+        onClose={() => setKandangHistoryModalOpen(false)}
+        type="ternak_kandang"
+        item={null}
+        onChanged={handleHistoryChanged}
       />
       </>}
     </div>

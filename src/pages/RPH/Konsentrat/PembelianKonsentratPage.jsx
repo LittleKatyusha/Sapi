@@ -2,11 +2,13 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import DataTable from 'react-data-table-component';
-import { PlusCircle, Search, XCircle, FileText, Boxes, Ban, Wallet, History, MoreVertical, AlertCircle, Calendar, CalendarRange, CalendarDays, TrendingUp, Upload, Eye, Trash2 } from 'lucide-react';
+import { PlusCircle, Search, XCircle, FileText, Boxes, Ban, Wallet, History, MoreVertical, AlertCircle, Calendar, CalendarRange, CalendarDays, TrendingUp, Upload, Eye, Trash2, ClipboardCheck, ListChecks } from 'lucide-react';
 
 import useDocumentTitle from '../../../hooks/useDocumentTitle';
 import pembelianKonsentratService from '../../../services/pembelianKonsentratService';
 import { useNotification } from '../../../components/shared/Notification';
+import OpnameKonsentratModal from '../../../components/shared/OpnameKonsentratModal';
+import OpnameKonsentratHistoryModal from '../../../components/shared/OpnameKonsentratHistoryModal';
 import { InventoryOfficeSelector, useInventoryOffice } from '../../../components/InventoryScopeGate';
 import { getInventoryAccess } from '../../../services/inventoryScope';
 
@@ -19,6 +21,23 @@ const formatNumber = (v, dec = 3) => {
   const n = Number(v || 0);
   return n.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: dec });
 };
+
+const formatSignedQty = (val, dec = 3) => {
+  const n = Number(val ?? 0);
+  if (!Number.isFinite(n)) return '-';
+  if (n === 0) return '0';
+  return `${n > 0 ? '+' : '−'}${new Intl.NumberFormat('id-ID', { maximumFractionDigits: dec }).format(Math.abs(n))}`;
+};
+
+const isOpnameApplied = (status) => status === 'APPROVED' || status === 'POSTED' || status === 'LEGACY';
+
+const pendingLabel = (status) => {
+  if (status === 'COUNTING') return 'Menunggu verifikasi';
+  if (status === 'VERIFIED') return 'Menunggu persetujuan';
+  return null;
+};
+
+const selisihTone = (n) => (n > 0 ? 'text-emerald-700' : n < 0 ? 'text-red-600' : 'text-gray-500');
 
 const getRphId = () => {
   try {
@@ -72,6 +91,39 @@ const PembelianKonsentratPage = () => {
   const menuBtnRefs = useRef({});
   const downloadLock = useRef(false);
   const [downloading, setDownloading] = useState(null);
+
+  // P2-2 — opname konsentrat RPH (per batch).
+  const [opnameTarget, setOpnameTarget] = useState(null);
+  const [historyTarget, setHistoryTarget] = useState(null);
+
+  const submitOpname = async (payload) => {
+    if (!opnameTarget?.id) {
+      return { success: false, message: 'Batch stok tidak valid untuk opname.' };
+    }
+
+    return pembelianKonsentratService.opname({
+      ...payload,
+      id_ref_row: Number(opnameTarget.id),
+      item_name: opnameTarget.resep_name || opnameTarget.resep_kode,
+      ...(idRph && idRph !== 'all' ? { id_rph: idRph } : {}),
+    });
+  };
+
+  const fetchOpnameHistory = useCallback(async ({ page = 1, per_page = 15 } = {}) => {
+    return pembelianKonsentratService.opnameHistory({
+      page,
+      per_page,
+      ...(historyTarget?.id_resep_konsentrat ? { id_item: historyTarget.id_resep_konsentrat } : {}),
+      ...(idRph && idRph !== 'all' ? { id_rph: idRph } : {}),
+    });
+  }, [historyTarget, idRph]);
+
+  const runOpnameAction = (action, payload) => {
+    if (action === 'verify') return pembelianKonsentratService.opnameVerify(payload);
+    if (action === 'approve') return pembelianKonsentratService.opnameApprove(payload);
+
+    return pembelianKonsentratService.opnameCancel(payload);
+  };
 
   const handleDownload = async (row, type = 'purchase') => {
     if (downloadLock.current) return;
@@ -445,20 +497,113 @@ const PembelianKonsentratPage = () => {
       cell: (row) => <span className="text-sm font-semibold text-emerald-700">{formatNumber(row.jumlah)}</span>,
     },
     {
+      name: 'Selisih Stok',
+      selector: (row) => row.stok_selisih,
+      right: true,
+      cell: (row) => {
+        if (row.stok_selisih == null) return <span className="text-xs text-gray-300">—</span>;
+
+        const s = Number(row.stok_selisih);
+
+        return (
+          <div className="inline-flex flex-col items-end gap-0.5">
+            <span className={`text-sm font-semibold ${selisihTone(s)}`}>{formatSignedQty(s)} kg</span>
+            {pendingLabel(row.opname_pending_status) ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700"
+                title={`${row.opname_kode || ''} · ${row.opname_tanggal || ''}`}
+              >
+                <span className="w-1 h-1 rounded-full bg-amber-500" />
+                {pendingLabel(row.opname_pending_status)}
+              </span>
+            ) : (
+              <span className="text-[10px] text-gray-400" title={`${row.opname_kode || ''} · ${row.opname_tanggal || ''}`}>
+                {row.opname_kode || '-'}
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      name: 'Koreksi Stok',
+      selector: (row) => row.stok_selisih,
+      right: true,
+      cell: (row) => {
+        if (row.stok_selisih == null) return <span className="text-xs text-gray-300">—</span>;
+
+        const s = Number(row.stok_selisih);
+
+        return (
+          <div className="inline-flex flex-col items-end">
+            <span className={`text-sm font-semibold ${selisihTone(s)}`}>{formatNumber(Math.abs(s))} kg</span>
+            <span className="text-[10px] text-gray-400">
+              {!isOpnameApplied(row.opname_status)
+                ? 'menunggu persetujuan'
+                : s < 0 ? 'dikurangi' : s > 0 ? 'ditambah' : 'tanpa selisih'}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
       name: 'Aksi',
       cell: (row) => (
-        <button
-          onClick={() => handleDownload(row, 'stock')}
-          disabled={downloading === `stock:${row.pid}`}
-          aria-busy={downloading === `stock:${row.pid}`}
-          aria-label={`Unduh rincian batch stok ${row.resep_kode} PDF`}
-          className="px-3 py-2 text-xs text-blue-700 hover:bg-blue-50 rounded-md disabled:opacity-50"
-        >
-          {downloading === `stock:${row.pid}` ? 'Mengunduh PDF...' : 'Rincian Batch Stok PDF'}
-        </button>
+        <div className="flex items-center gap-1 relative">
+          <button
+            onClick={() => handleDownload(row, 'stock')}
+            disabled={downloading === `stock:${row.pid}`}
+            aria-busy={downloading === `stock:${row.pid}`}
+            aria-label={`Unduh rincian batch stok ${row.resep_kode} PDF`}
+            className="px-2 py-1.5 text-xs text-blue-700 hover:bg-blue-50 rounded-md disabled:opacity-50"
+          >
+            {downloading === `stock:${row.pid}` ? 'Mengunduh PDF...' : 'Rincian Batch Stok PDF'}
+          </button>
+          <button
+            ref={(el) => { menuBtnRefs.current[`stock-${row.id}`] = el; }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (openMenuId === `stock-${row.id}`) {
+                setOpenMenuId(null);
+              } else {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setMenuPos({ top: Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 200)), left: Math.max(8, Math.min(rect.right - 224, window.innerWidth - 232)) });
+                setOpenMenuId(`stock-${row.id}`);
+              }
+            }}
+            className="p-1.5 rounded-md hover:bg-gray-100 text-gray-500"
+            aria-label={`Aksi opname batch ${row.resep_kode}`}
+            aria-expanded={openMenuId === `stock-${row.id}`}
+          >
+            <MoreVertical className="w-4 h-4" />
+          </button>
+          {openMenuId === `stock-${row.id}` && createPortal(
+            <div
+              className="fixed z-50 w-56 bg-white border border-gray-200 rounded-lg shadow-lg py-1"
+              role="group"
+              aria-label="Aksi opname konsentrat"
+              style={{ top: menuPos.top, left: menuPos.left }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                autoFocus
+                onClick={() => { setOpnameTarget(row); setOpenMenuId(null); }}
+                className="w-full text-left px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50 flex items-center gap-2"
+              >
+                <ClipboardCheck className="w-3.5 h-3.5" /> Hitung Fisik
+              </button>
+              <button
+                onClick={() => { setHistoryTarget(row); setOpenMenuId(null); }}
+                className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+              >
+                <ListChecks className="w-3.5 h-3.5" /> Riwayat Opname
+              </button>
+            </div>, document.body
+          )}
+        </div>
       ),
     },
-  ], [downloading, isRestricted, office]);
+  ], [downloading, isRestricted, office, openMenuId, menuPos]);
 
   const totalStok = activeTab === 'stok' ? data.reduce((s, r) => s + Number(r.jumlah || 0), 0) : 0;
 
@@ -1016,6 +1161,29 @@ const PembelianKonsentratPage = () => {
           </div>
         </div>
       )}
+
+      <OpnameKonsentratModal
+        isOpen={Boolean(opnameTarget)}
+        onClose={() => setOpnameTarget(null)}
+        onSuccess={(message) => {
+          showSuccess(message);
+          fetchData();
+        }}
+        title="Hitung Fisik Konsentrat RPH"
+        itemName={opnameTarget?.resep_name || opnameTarget?.resep_kode || '-'}
+        qtySistem={opnameTarget?.jumlah || 0}
+        onSubmit={submitOpname}
+      />
+
+      <OpnameKonsentratHistoryModal
+        isOpen={Boolean(historyTarget)}
+        onClose={() => setHistoryTarget(null)}
+        title="Riwayat Opname Konsentrat RPH"
+        itemName={historyTarget?.resep_name || historyTarget?.resep_kode || null}
+        fetchHistory={fetchOpnameHistory}
+        onAction={runOpnameAction}
+        onChanged={() => fetchData()}
+      />
 
       {detailLoading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">

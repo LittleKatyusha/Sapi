@@ -6,6 +6,14 @@
 import HttpClient from './httpClient';
 import { API_ENDPOINTS } from '../config/api';
 
+/**
+ * Header idempotency untuk mencegah double-submit (klik ganda / refresh)
+ * menciptakan dua dokumen opname dan dua kali potong stok.
+ */
+const buildIdempotencyHeader = () => ({
+  'X-Idempotency-Key': `opname-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+});
+
 class OpnameStokService {
   /**
    * Get daftar opname feedmil
@@ -24,7 +32,11 @@ class OpnameStokService {
    */
   static async storeFeedmil(data, options = {}) {
     try {
-      const response = await HttpClient.post(API_ENDPOINTS.HO.OPNAME_FEEDMIL.STORE, data, options);
+      const response = await HttpClient.post(API_ENDPOINTS.HO.OPNAME_FEEDMIL.STORE, data, {
+        ...options,
+        // Header dari pemanggil menang agar key tetap sama untuk retry submit.
+        headers: { ...buildIdempotencyHeader(), ...(options.headers || {}) },
+      });
       return response;
     } catch (error) {
       throw error;
@@ -60,7 +72,11 @@ class OpnameStokService {
    */
   static async storeOvk(data, options = {}) {
     try {
-      const response = await HttpClient.post(API_ENDPOINTS.HO.OPNAME_OVK.STORE, data, options);
+      const response = await HttpClient.post(API_ENDPOINTS.HO.OPNAME_OVK.STORE, data, {
+        ...options,
+        // Header dari pemanggil menang agar key tetap sama untuk retry submit.
+        headers: { ...buildIdempotencyHeader(), ...(options.headers || {}) },
+      });
       return response;
     } catch (error) {
       throw error;
@@ -73,6 +89,75 @@ class OpnameStokService {
   static async deleteOvk(data, options = {}) {
     try {
       const response = await HttpClient.post(API_ENDPOINTS.HO.OPNAME_OVK.DELETE, data, options);
+      return response;
+    } catch (error) {
+      throw error;
+    }
+  }
+  /**
+   * Verifikasi sesi opname feedmil (pemeriksa).
+   */
+  static async verifyFeedmil(data, options = {}) {
+    return HttpClient.post(API_ENDPOINTS.HO.OPNAME_FEEDMIL.VERIFY, data, {
+      ...options,
+      headers: { ...buildIdempotencyHeader(), ...(options.headers || {}) },
+    });
+  }
+
+  /**
+   * Setujui sesi opname feedmil — stok & jurnal baru berubah di langkah ini.
+   */
+  static async approveFeedmil(data, options = {}) {
+    return HttpClient.post(API_ENDPOINTS.HO.OPNAME_FEEDMIL.APPROVE, data, {
+      ...options,
+      headers: { ...buildIdempotencyHeader(), ...(options.headers || {}) },
+    });
+  }
+
+  /**
+   * Verifikasi sesi opname OVK (pemeriksa).
+   */
+  static async verifyOvk(data, options = {}) {
+    return HttpClient.post(API_ENDPOINTS.HO.OPNAME_OVK.VERIFY, data, {
+      ...options,
+      headers: { ...buildIdempotencyHeader(), ...(options.headers || {}) },
+    });
+  }
+
+  /**
+   * Setujui sesi opname OVK — stok & jurnal baru berubah di langkah ini.
+   */
+  static async approveOvk(data, options = {}) {
+    return HttpClient.post(API_ENDPOINTS.HO.OPNAME_OVK.APPROVE, data, {
+      ...options,
+      headers: { ...buildIdempotencyHeader(), ...(options.headers || {}) },
+    });
+  }
+
+  /**
+   * Batalkan opname feedmil — stok & jurnal dibalik di backend.
+   */
+  static async cancelFeedmil(data, options = {}) {
+    try {
+      const response = await HttpClient.post(API_ENDPOINTS.HO.OPNAME_FEEDMIL.CANCEL, data, {
+        ...options,
+        headers: { ...(options.headers || {}), ...buildIdempotencyHeader() },
+      });
+      return response;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Batalkan opname OVK — stok & jurnal dibalik di backend.
+   */
+  static async cancelOvk(data, options = {}) {
+    try {
+      const response = await HttpClient.post(API_ENDPOINTS.HO.OPNAME_OVK.CANCEL, data, {
+        ...options,
+        headers: { ...(options.headers || {}), ...buildIdempotencyHeader() },
+      });
       return response;
     } catch (error) {
       throw error;

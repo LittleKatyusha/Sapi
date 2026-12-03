@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import DataTable from 'react-data-table-component';
-import { Search, X, Eye, Pencil, Trash2, RefreshCw, MoreVertical, ArrowUp, ArrowDown, ChevronsUpDown, Package, Scale, Layers, Boxes } from 'lucide-react';
+import { Search, X, Eye, Pencil, Trash2, RefreshCw, MoreVertical, ArrowUp, ArrowDown, ChevronsUpDown, Package, Scale, Layers, Boxes, History } from 'lucide-react';
 import usePersediaanHasilPotong from '../hooks/usePersediaanHasilPotong';
 import customTableStyles from '../constants/tableStyles';
 
@@ -17,7 +17,7 @@ const formatWeight = (value) => {
 };
 
 // Consistent 3-dot action menu — compact, portal-rendered, same across all tabs
-const ActionMenu = ({ row, buttonRef, onClose, onDetail, onEdit, onDelete, onOpname, type }) => {
+const ActionMenu = ({ row, buttonRef, onClose, onDetail, onEdit, onDelete, onOpname, onHistory, type }) => {
   const menuRef = useRef(null);
   const [menuStyle, setMenuStyle] = useState(null);
 
@@ -58,6 +58,7 @@ const ActionMenu = ({ row, buttonRef, onClose, onDetail, onEdit, onDelete, onOpn
   const actions = [
     { label: 'Detail', icon: Eye, iconClass: 'text-sky-600', bgClass: 'bg-sky-100', onClick: () => onDetail?.(row) },
     { label: 'Opname Stok', icon: Scale, iconClass: 'text-emerald-600', bgClass: 'bg-emerald-100', onClick: () => onOpname?.(row, type) },
+    { label: 'Riwayat Opname', icon: History, iconClass: 'text-sky-600', bgClass: 'bg-sky-100', onClick: () => onHistory?.(row, type) },
     ...(type !== 'kulit' ? [
       { label: 'Edit', icon: Pencil, iconClass: 'text-amber-600', bgClass: 'bg-amber-100', onClick: () => onEdit?.(row) },
       { label: 'Hapus', icon: Trash2, iconClass: 'text-red-600', bgClass: 'bg-red-100', onClick: () => onDelete?.(row) },
@@ -86,7 +87,7 @@ const ActionMenu = ({ row, buttonRef, onClose, onDetail, onEdit, onDelete, onOpn
   );
 };
 
-const ActionButton = ({ row, isOpen, onToggle, onClose, onDetail, onEdit, onDelete, onOpname, type }) => {
+const ActionButton = ({ row, isOpen, onToggle, onClose, onDetail, onEdit, onDelete, onOpname, onHistory, type }) => {
   const buttonRef = useRef(null);
   return (
     <div className="relative flex justify-center">
@@ -105,7 +106,7 @@ const ActionButton = ({ row, isOpen, onToggle, onClose, onDetail, onEdit, onDele
         <MoreVertical className="h-4 w-4" />
       </button>
       {isOpen && (
-        <ActionMenu row={row} buttonRef={buttonRef} onClose={onClose} onDetail={onDetail} onEdit={onEdit} onDelete={onDelete} onOpname={onOpname} type={type} />
+        <ActionMenu row={row} buttonRef={buttonRef} onClose={onClose} onDetail={onDetail} onEdit={onEdit} onDelete={onDelete} onOpname={onOpname} onHistory={onHistory} type={type} />
       )}
     </div>
   );
@@ -126,7 +127,7 @@ const SkeletonRows = () => (
 );
 
 // Mobile card list — thumb-friendly, no horizontal scroll, 3-dot menu konsisten
-const MobileCardList = ({ data, type, page, perPage, onDetail, onEdit, onDelete, onOpname }) => {
+const MobileCardList = ({ data, type, page, perPage, onDetail, onEdit, onDelete, onOpname, onHistory }) => {
   const [openMenuId, setOpenMenuId] = useState(null);
   if (!data.length) return null;
   return (
@@ -169,6 +170,7 @@ const MobileCardList = ({ data, type, page, perPage, onDetail, onEdit, onDelete,
                 onEdit={onEdit}
                 onDelete={onDelete}
                 onOpname={onOpname}
+                onHistory={onHistory}
                 type={type}
               />
             </div>
@@ -249,7 +251,7 @@ const PersediaanSummaryCard = ({ data, type }) => {
   );
 };
 
-const PersediaanTab = ({ type, onOpenDetail, onOpenEdit, onOpenDelete, onOpenOpname }) => {
+const PersediaanTab = ({ type, onOpenDetail, onOpenEdit, onOpenDelete, onOpenOpname, onOpenHistory }) => {
   const {
     dataList,
     loading,
@@ -315,6 +317,7 @@ const PersediaanTab = ({ type, onOpenDetail, onOpenEdit, onOpenDelete, onOpenOpn
                 onEdit={onOpenEdit}
                 onDelete={onOpenDelete}
                 onOpname={onOpenOpname}
+                onHistory={onOpenHistory}
                 type={type}
               />
             );
@@ -419,6 +422,7 @@ const PersediaanTab = ({ type, onOpenDetail, onOpenEdit, onOpenDelete, onOpenOpn
               onEdit={onOpenEdit}
               onDelete={onOpenDelete}
               onOpname={onOpenOpname}
+              onHistory={onOpenHistory}
               type={type}
             />
           );
@@ -487,7 +491,7 @@ const PersediaanTab = ({ type, onOpenDetail, onOpenEdit, onOpenDelete, onOpenOpn
     }
 
     return baseColumns;
-  }, [openMenuId, serverPagination, type, onOpenDetail, onOpenEdit, onOpenDelete, onOpenOpname]);
+  }, [openMenuId, serverPagination, type, onOpenDetail, onOpenEdit, onOpenDelete, onOpenOpname, onOpenHistory]);
 
   const typeLabels = {
     boning: 'Boning',
@@ -619,6 +623,7 @@ const PersediaanTab = ({ type, onOpenDetail, onOpenEdit, onOpenDelete, onOpenOpn
               onEdit={onOpenEdit}
               onDelete={onOpenDelete}
               onOpname={onOpenOpname}
+              onHistory={onOpenHistory}
             />
           )}
         </div>

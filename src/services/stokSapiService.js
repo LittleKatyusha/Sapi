@@ -5,6 +5,39 @@
 
 import HttpClient from './httpClient';
 
+/**
+ * Ambil pesan error API dengan aman.
+ *
+ * `error.data.data` bisa berupa string (SQL/exception), objek validasi
+ * (`{field: [msg]}`), atau array. Jangan pernah `Object.values()` pada string —
+ * hasilnya karakter per karakter (bug notif "S,Q,L,...").
+ */
+const extractErrorMessage = (error, fallback) => {
+  const data = error?.data?.data;
+
+  if (typeof data === 'string' && data.trim() !== '') {
+    return data;
+  }
+
+  if (Array.isArray(data)) {
+    const messages = data.flat().filter(Boolean);
+
+    if (messages.length > 0) {
+      return messages.join(', ');
+    }
+  }
+
+  if (data && typeof data === 'object') {
+    const messages = Object.values(data).flat().filter(Boolean);
+
+    if (messages.length > 0) {
+      return messages.join(', ');
+    }
+  }
+
+  return error?.data?.message || error?.message || fallback;
+};
+
 class StokSapiService {
   static API_PREFIX = '/api/rph/pemeliharaansapi';
 
@@ -450,20 +483,10 @@ class StokSapiService {
       return { success: true, data: response.data, message: response.data?.message || response.message || 'Data created successfully' };
     } catch (error) {
       console.error('StokSapiService.potongSapiBiasa error:', error);
-      let errorMessage = 'Failed to create potong sapi biasa';
-      if (error?.data?.data) {
-        const validationErrors = error.data.data;
-        const messages = Object.values(validationErrors).flat();
-        errorMessage = messages.join(', ');
-      } else if (error?.data?.message) {
-        errorMessage = error.data.message;
-      } else if (error?.message) {
-        errorMessage = error.message;
-      }
       return {
         success: false,
         data: null,
-        message: errorMessage,
+        message: extractErrorMessage(error, 'Gagal menyimpan potong sapi biasa'),
       };
     }
   }
@@ -475,6 +498,40 @@ class StokSapiService {
     } catch (error) {
       console.error('StokSapiService.getBoningItems error:', error);
       return { success: false, data: [], message: error?.data?.message || error?.message || 'Failed to fetch boning items' };
+    }
+  }
+
+  /** P3.2 — opsi kandang + sebab kematian untuk opname ekor. */
+  static async getOpnameKandangOptions() {
+    try {
+      const response = await HttpClient.get(`${this.API_PREFIX}/opname/kandang/options`, { cache: false });
+      return { success: true, data: response?.data || {} };
+    } catch (error) {
+      return {
+        success: false,
+        data: { kandang: [], sebab_kematian: [] },
+        message: error?.response?.data?.message || error?.message || 'Gagal memuat opsi kandang',
+      };
+    }
+  }
+
+  /** P3.2 — buat sesi opname kandang (COUNTING). */
+  static async storeOpnameKandang(data) {
+    try {
+      const response = await HttpClient.post(`${this.API_PREFIX}/opname/kandang`, data, {
+        headers: { 'X-Idempotency-Key': `opname-kandang-${Date.now()}` },
+      });
+      return {
+        success: true,
+        data: response?.data,
+        message: response?.message || 'Sesi opname kandang dibuat (COUNTING).',
+      };
+    } catch (error) {
+      return {
+        success: false,
+        data: null,
+        message: error?.response?.data?.message || error?.message || 'Gagal membuat sesi opname kandang',
+      };
     }
   }
 
@@ -567,20 +624,10 @@ class StokSapiService {
       return { success: true, data: response.data, message: response.message || 'Data updated successfully' };
     } catch (error) {
       console.error('StokSapiService.updatePotongSapiBiasa error:', error);
-      let errorMessage = 'Failed to update potong sapi biasa';
-      if (error?.data?.data) {
-        const validationErrors = error.data.data;
-        const messages = Object.values(validationErrors).flat();
-        errorMessage = messages.join(', ');
-      } else if (error?.data?.message) {
-        errorMessage = error.data.message;
-      } else if (error?.message) {
-        errorMessage = error.message;
-      }
       return {
         success: false,
         data: null,
-        message: errorMessage,
+        message: extractErrorMessage(error, 'Gagal memperbarui potong sapi biasa'),
       };
     }
   }

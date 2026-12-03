@@ -1,7 +1,7 @@
 import React, { useMemo, useEffect, useRef, useState, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import DataTable from 'react-data-table-component';
-import { Search, X, RefreshCw, Eye, Scale, MoreVertical, ArrowUp, ArrowDown, ChevronsUpDown, Beef, ArrowDownToLine, Package } from 'lucide-react';
+import { Search, X, RefreshCw, Eye, Scale, MoreVertical, ArrowUp, ArrowDown, ChevronsUpDown, Beef, ArrowDownToLine, Package, History } from 'lucide-react';
 import usePersediaanHasilPotong from '../hooks/usePersediaanHasilPotong';
 import customTableStyles from '../constants/tableStyles';
 
@@ -41,7 +41,7 @@ const SortIcon = ({ direction }) => {
 };
 
 // Consistent 3-dot action menu (same as PersediaanTab)
-const ActionMenu = ({ row, buttonRef, onClose, onDetail, onOpname }) => {
+const ActionMenu = ({ row, buttonRef, onClose, onDetail, onOpname, onHistory }) => {
   const menuRef = useRef(null);
   const [menuStyle, setMenuStyle] = useState(null);
 
@@ -92,7 +92,17 @@ const ActionMenu = ({ row, buttonRef, onClose, onDetail, onOpname }) => {
           <div className="rounded-md p-1.5 bg-emerald-100">
             <Scale className="h-4 w-4 text-emerald-600" />
           </div>
-          <span className="text-sm font-semibold text-slate-700">Opname Stok</span>
+          <span className="text-sm font-semibold text-slate-700">Hitung Fisik</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => { onHistory?.(row, 'boning'); onClose(); }}
+          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-slate-50"
+        >
+          <div className="rounded-md p-1.5 bg-sky-100">
+            <History className="h-4 w-4 text-sky-600" />
+          </div>
+          <span className="text-sm font-semibold text-slate-700">Riwayat Opname</span>
         </button>
       </div>
     </div>,
@@ -100,7 +110,7 @@ const ActionMenu = ({ row, buttonRef, onClose, onDetail, onOpname }) => {
   );
 };
 
-const ActionButton = ({ row, isOpen, onToggle, onClose, onDetail, onOpname }) => {
+const ActionButton = ({ row, isOpen, onToggle, onClose, onDetail, onOpname, onHistory }) => {
   const buttonRef = useRef(null);
   return (
     <div className="relative flex justify-center">
@@ -118,7 +128,7 @@ const ActionButton = ({ row, isOpen, onToggle, onClose, onDetail, onOpname }) =>
       >
         <MoreVertical className="h-4 w-4" />
       </button>
-      {isOpen && <ActionMenu row={row} buttonRef={buttonRef} onClose={onClose} onDetail={onDetail} onOpname={onOpname} />}
+      {isOpen && <ActionMenu row={row} buttonRef={buttonRef} onClose={onClose} onDetail={onDetail} onOpname={onOpname} onHistory={onHistory} />}
     </div>
   );
 };
@@ -177,7 +187,7 @@ const BoningSummaryCard = ({ data, summary }) => {
   );
 };
 
-const BoningSummaryTable = ({ onOpenDetail, onOpenOpname, refreshKey }) => {
+const BoningSummaryTable = ({ onOpenDetail, onOpenOpname, onOpenHistory, refreshKey }) => {
   const {
     dataList,
     summary,
@@ -240,6 +250,7 @@ const BoningSummaryTable = ({ onOpenDetail, onOpenOpname, refreshKey }) => {
             onClose={() => setOpenMenuId(null)}
             onDetail={onOpenDetail}
             onOpname={onOpenOpname}
+            onHistory={onOpenHistory}
           />
         );
       },
@@ -310,7 +321,7 @@ const BoningSummaryTable = ({ onOpenDetail, onOpenOpname, refreshKey }) => {
         return <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${color}`}>{status}</span>;
       },
     },
-  ]), [onOpenDetail, onOpenOpname, openMenuId, serverPagination.currentPage, serverPagination.perPage]);
+  ]), [onOpenDetail, onOpenOpname, onOpenHistory, openMenuId, serverPagination.currentPage, serverPagination.perPage]);
 
   return (
     <div className="space-y-3">
@@ -586,6 +597,7 @@ const BoningSummaryTable = ({ onOpenDetail, onOpenOpname, refreshKey }) => {
                     onClose={() => setOpenMenuId(null)}
                     onDetail={onOpenDetail}
                     onOpname={onOpenOpname}
+                    onHistory={onOpenHistory}
                   />
                 </div>
                 <div className="mt-2.5 grid grid-cols-2 gap-2">
@@ -613,12 +625,13 @@ const BoningSummaryTable = ({ onOpenDetail, onOpenOpname, refreshKey }) => {
   );
 };
 
-const BoningTab = ({ refreshKey, onOpenDetail, onOpenOpname }) => {
+const BoningTab = ({ refreshKey, onOpenDetail, onOpenOpname, onOpenHistory }) => {
   return (
     <BoningSummaryTable
       refreshKey={refreshKey}
       onOpenDetail={onOpenDetail}
       onOpenOpname={onOpenOpname}
+      onOpenHistory={onOpenHistory}
     />
   );
 };

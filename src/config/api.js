@@ -265,11 +265,17 @@ export const API_ENDPOINTS = {
     OPNAME_FEEDMIL: {
       DATA: '/api/ho/opname/feedmil/data',
       STORE: '/api/ho/opname/feedmil/store',
+      VERIFY: '/api/ho/opname/feedmil/verify',
+      APPROVE: '/api/ho/opname/feedmil/approve',
+      CANCEL: '/api/ho/opname/feedmil/cancel',
       DELETE: '/api/ho/opname/feedmil/hapus',
     },
     OPNAME_OVK: {
       DATA: '/api/ho/opname/ovk/data',
       STORE: '/api/ho/opname/ovk/store',
+      VERIFY: '/api/ho/opname/ovk/verify',
+      APPROVE: '/api/ho/opname/ovk/approve',
+      CANCEL: '/api/ho/opname/ovk/cancel',
       DELETE: '/api/ho/opname/ovk/hapus',
     },
   },

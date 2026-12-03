@@ -3,12 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import {
   PlusCircle, Search, Package, Calendar, Boxes, XCircle, AlertCircle,
   ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Eye, Ban, Layers,
-  ChevronsLeft, ChevronsRight, MoreVertical,
+  ChevronsLeft, ChevronsRight, MoreVertical, ClipboardCheck, ListChecks,
 } from 'lucide-react';
 
 import useDocumentTitle from '../../../hooks/useDocumentTitle';
 import resepKonsentratService from '../../../services/resepKonsentratService';
 import { useNotification } from '../../../components/shared/Notification';
+import OpnameKonsentratModal from '../../../components/shared/OpnameKonsentratModal';
+import OpnameKonsentratHistoryModal from '../../../components/shared/OpnameKonsentratHistoryModal';
+import OpnameKonsentratHistoryPanel from '../../../components/shared/OpnameKonsentratHistoryPanel';
 
 const formatRupiah = (v) => {
   const n = Number(v || 0);
@@ -19,6 +22,24 @@ const formatNumber = (v, dec = 3) => {
   const n = Number(v || 0);
   return n.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: dec });
 };
+
+const formatSignedQty = (val, dec = 3) => {
+  const n = Number(val ?? 0);
+  if (!Number.isFinite(n)) return '-';
+  if (n === 0) return '0';
+  return `${n > 0 ? '+' : '−'}${new Intl.NumberFormat('id-ID', { maximumFractionDigits: dec }).format(Math.abs(n))}`;
+};
+
+/** Status opname yang stoknya sudah diterapkan (APPROVED/POSTED/LEGACY). */
+const isOpnameApplied = (status) => status === 'APPROVED' || status === 'POSTED' || status === 'LEGACY';
+
+const pendingLabel = (status) => {
+  if (status === 'COUNTING') return 'Menunggu verifikasi';
+  if (status === 'VERIFIED') return 'Menunggu persetujuan';
+  return null;
+};
+
+const selisihTone = (n) => (n > 0 ? 'text-emerald-700' : n < 0 ? 'text-red-600' : 'text-gray-500');
 
 const ResepKonsentratPage = () => {
   useDocumentTitle('Resep Konsentrat HO');
@@ -48,6 +69,57 @@ const ResepKonsentratPage = () => {
   const [sortField, setSortField] = useState('tgl_produksi');
   const [sortDir, setSortDir] = useState('desc');
   const [openMenu, setOpenMenu] = useState(null);
+
+  // P2-2 — opname konsentrat HO (per resep).
+  const [opnameTarget, setOpnameTarget] = useState(null);
+  const [historyTarget, setHistoryTarget] = useState(null);
+  const [activeTab, setActiveTab] = useState('resep');
+
+  const fetchAllOpnameHistory = useCallback(async ({ page = 1, per_page = 15 } = {}) => {
+    return resepKonsentratService.opnameHistory({ page, per_page });
+  }, []);
+
+  // P2-4a — badge jumlah sesi yang menunggu verifikasi/persetujuan.
+  const [opnameSummary, setOpnameSummary] = useState({ pending: 0 });
+
+  const fetchOpnameSummary = useCallback(async () => {
+    const res = await resepKonsentratService.opnameSummary();
+
+    if (res?.success) {
+      setOpnameSummary(res.data || {});
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchOpnameSummary();
+  }, [fetchOpnameSummary]);
+
+  const submitOpname = async (payload) => {
+    if (!opnameTarget?.id) {
+      return { success: false, message: 'Resep tidak valid untuk opname.' };
+    }
+
+    return resepKonsentratService.opname({
+      ...payload,
+      id_ref_row: Number(opnameTarget.id),
+      item_name: opnameTarget.name,
+    });
+  };
+
+  const fetchOpnameHistory = useCallback(async ({ page = 1, per_page = 15 } = {}) => {
+    return resepKonsentratService.opnameHistory({
+      page,
+      per_page,
+      ...(historyTarget?.id ? { id_item: historyTarget.id } : {}),
+    });
+  }, [historyTarget]);
+
+  const runOpnameAction = (action, payload) => {
+    if (action === 'verify') return resepKonsentratService.opnameVerify(payload);
+    if (action === 'approve') return resepKonsentratService.opnameApprove(payload);
+
+    return resepKonsentratService.opnameCancel(payload);
+  };
 
   const toggleSort = (field) => {
     if (sortField === field) {
@@ -91,12 +163,12 @@ const ResepKonsentratPage = () => {
     };
     const res = await resepKonsentratService.getData(params);
     setLoading(false);
-    if (res.success) {
+    if (res?.success) {
       const payload = res.data;
       setData(payload?.data || []);
       setTotalRecords(payload?.recordsFiltered || payload?.recordsTotal || 0);
     } else {
-      setError(res.message);
+      setError(res?.message || 'Gagal mengambil data resep konsentrat');
       setData([]);
     }
   }, [currentPage, pageSize, searchQuery]);
@@ -104,6 +176,12 @@ const ResepKonsentratPage = () => {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // P2-4a — setelah aksi opname, segarkan tabel resep + badge pending.
+  const refreshAfterOpnameChange = useCallback(() => {
+    fetchData();
+    fetchOpnameSummary();
+  }, [fetchData, fetchOpnameSummary]);
 
   const handleSearch = () => {
     setCurrentPage(1);
@@ -152,6 +230,8 @@ const ResepKonsentratPage = () => {
     { key: 'tgl_produksi', label: 'Tgl Produksi', sortable: true, align: 'left' },
     { key: 'total_jumlah_awal', label: 'Stok Awal (kg)', sortable: true, align: 'right' },
     { key: 'total_jumlah', label: 'Sisa Stok (kg)', sortable: true, align: 'right' },
+    { key: 'stok_selisih', label: 'Selisih Stok (kg)', sortable: true, align: 'right' },
+    { key: '_koreksi', label: 'Koreksi Stok', sortable: false, align: 'right' },
     { key: 'hpp_per_kg', label: 'HPP/kg', sortable: true, align: 'right' },
     { key: 'harga_jual_per_kg', label: 'Harga Jual/kg', sortable: true, align: 'right' },
     { key: 'is_aktif', label: 'Status', sortable: true, align: 'center' },
@@ -167,17 +247,53 @@ const ResepKonsentratPage = () => {
             <h1 className="text-2xl font-bold text-gray-900">Resep Konsentrat HO</h1>
             <p className="text-sm text-gray-500 mt-1">Produksi resep konsentrat dari bahan baku feedmil</p>
           </div>
+          {activeTab === 'resep' && (
+            <button
+              onClick={() => navigate('/feedmil/resep-konsentrat/add')}
+              className="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg shadow-sm hover:shadow transition-all duration-200 flex items-center gap-2 text-sm font-medium active:scale-[0.98]"
+            >
+              <PlusCircle className="w-4 h-4" />
+              Tambah Resep
+            </button>
+          )}
+        </div>
+
+        {/* Tabs */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-1 flex gap-1 w-fit">
           <button
-            onClick={() => navigate('/feedmil/resep-konsentrat/add')}
-            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg shadow-sm hover:shadow transition-all duration-200 flex items-center gap-2 text-sm font-medium active:scale-[0.98]"
+            onClick={() => setActiveTab('resep')}
+            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 ${
+              activeTab === 'resep' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'
+            }`}
+            aria-pressed={activeTab === 'resep'}
           >
-            <PlusCircle className="w-4 h-4" />
-            Tambah Resep
+            <Layers className="w-4 h-4" />
+            Daftar Resep
+          </button>
+          <button
+            onClick={() => setActiveTab('opname')}
+            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 ${
+              activeTab === 'opname' ? 'bg-emerald-600 text-white' : 'text-gray-600 hover:bg-gray-100'
+            }`}
+            aria-pressed={activeTab === 'opname'}
+          >
+            <ClipboardCheck className="w-4 h-4" />
+            Stock Opname
+            {Number(opnameSummary?.pending || 0) > 0 && (
+              <span
+                className={`inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
+                  activeTab === 'opname' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
+                }`}
+                title={`${opnameSummary.pending} sesi menunggu verifikasi/persetujuan`}
+              >
+                {opnameSummary.pending}
+              </span>
+            )}
           </button>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className={`grid grid-cols-2 sm:grid-cols-4 gap-3 ${activeTab === 'resep' ? '' : 'hidden'}`}>
           <div className="bg-white rounded-lg p-3 border border-gray-200 shadow-sm">
             <div className="flex items-center gap-2 mb-1">
               <Package className="w-4 h-4 text-blue-500" />
@@ -209,7 +325,7 @@ const ResepKonsentratPage = () => {
         </div>
 
         {/* Search */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+        <div className={`bg-white rounded-xl shadow-sm border border-gray-200 p-4 ${activeTab === 'resep' ? '' : 'hidden'}`}>
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -241,14 +357,14 @@ const ResepKonsentratPage = () => {
         </div>
 
         {/* Error */}
-        {error && (
+        {error && activeTab === 'resep' && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 text-sm">
             {error}
           </div>
         )}
 
         {/* Table */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200">
+        <div className={`bg-white rounded-xl shadow-sm border border-gray-200 ${activeTab === 'resep' ? '' : 'hidden'}`}>
           {/* Table header bar */}
           <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
@@ -326,6 +442,7 @@ const ResepKonsentratPage = () => {
                     {sortedData.map((row) => {
                       const sisa = Number(row.total_jumlah || 0);
                       const aktif = row.is_aktif === 1;
+                      const selisihStok = row.stok_selisih == null ? 0 : Number(row.stok_selisih);
                       return (
                         <tr key={row.pid} className="hover:bg-gray-50/60 transition-colors group">
                           <td className="px-4 py-3">
@@ -345,6 +462,46 @@ const ResepKonsentratPage = () => {
                             <span className={`text-sm font-semibold ${sisa > 0 ? 'text-emerald-700' : 'text-gray-400'}`}>
                               {formatNumber(row.total_jumlah)}
                             </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {row.stok_selisih == null ? (
+                              <span className="text-xs text-gray-300">—</span>
+                            ) : (
+                              <div className="inline-flex flex-col items-end gap-0.5">
+                                <span className={`text-sm font-semibold ${selisihTone(selisihStok)}`}>
+                                  {formatSignedQty(selisihStok)} kg
+                                </span>
+                                {pendingLabel(row.opname_pending_status) ? (
+                                  <span
+                                    className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700"
+                                    title={`${row.opname_kode || ''} · ${row.opname_tanggal || ''}`}
+                                  >
+                                    <span className="w-1 h-1 rounded-full bg-amber-500" />
+                                    {pendingLabel(row.opname_pending_status)}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] text-gray-400" title={`${row.opname_kode || ''} · ${row.opname_tanggal || ''}`}>
+                                    {row.opname_kode || '-'}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {row.stok_selisih == null ? (
+                              <span className="text-xs text-gray-300">—</span>
+                            ) : (
+                              <div className="inline-flex flex-col items-end">
+                                <span className={`text-sm font-semibold ${selisihTone(selisihStok)}`}>
+                                  {formatNumber(Math.abs(selisihStok))} kg
+                                </span>
+                                <span className="text-[10px] text-gray-400">
+                                  {!isOpnameApplied(row.opname_status)
+                                    ? 'menunggu persetujuan'
+                                    : selisihStok < 0 ? 'dikurangi' : selisihStok > 0 ? 'ditambah' : 'tanpa selisih'}
+                                </span>
+                              </div>
+                            )}
                           </td>
                           <td className="px-4 py-3 text-right text-sm text-gray-700">{formatRupiah(row.hpp_per_kg)}</td>
                           <td className="px-4 py-3 text-right text-sm font-semibold text-blue-700">{formatRupiah(row.harga_jual_per_kg)}</td>
@@ -379,6 +536,20 @@ const ResepKonsentratPage = () => {
                                       <Eye className="w-4 h-4" />
                                       Lihat Detail
                                     </button>
+                                    <button
+                                      onClick={() => { setOpnameTarget(row); setOpenMenu(null); }}
+                                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-emerald-700 hover:bg-emerald-50 transition-colors text-left"
+                                    >
+                                      <ClipboardCheck className="w-4 h-4" />
+                                      Hitung Fisik
+                                    </button>
+                                    <button
+                                      onClick={() => { setHistoryTarget(row); setOpenMenu(null); }}
+                                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-left"
+                                    >
+                                      <ListChecks className="w-4 h-4" />
+                                      Riwayat Opname
+                                    </button>
                                     {aktif && (
                                       <button
                                         onClick={() => { openCancel(row); setOpenMenu(null); }}
@@ -405,6 +576,7 @@ const ResepKonsentratPage = () => {
                 {sortedData.map((row) => {
                   const sisa = Number(row.total_jumlah || 0);
                   const aktif = row.is_aktif === 1;
+                  const selisihStok = row.stok_selisih == null ? 0 : Number(row.stok_selisih);
                   return (
                     <div key={row.pid} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
@@ -439,6 +611,30 @@ const ResepKonsentratPage = () => {
                           <p className="text-gray-500">Harga Jual/kg</p>
                           <p className="font-semibold text-blue-700">{formatRupiah(row.harga_jual_per_kg)}</p>
                         </div>
+                        <div className="bg-gray-50 rounded-md p-2">
+                          <p className="text-gray-500">Selisih Stok</p>
+                          <p className={`font-semibold ${row.stok_selisih == null ? 'text-gray-400' : selisihTone(selisihStok)}`}>
+                            {row.stok_selisih == null ? '—' : `${formatSignedQty(selisihStok)} kg`}
+                          </p>
+                          <p className="text-[10px] text-gray-400">
+                            {row.stok_selisih == null
+                              ? 'belum ada opname'
+                              : pendingLabel(row.opname_pending_status) || (row.opname_kode || '-')}
+                          </p>
+                        </div>
+                        <div className="bg-gray-50 rounded-md p-2">
+                          <p className="text-gray-500">Koreksi Stok</p>
+                          <p className={`font-semibold ${row.stok_selisih == null ? 'text-gray-400' : selisihTone(selisihStok)}`}>
+                            {row.stok_selisih == null ? '—' : `${formatNumber(Math.abs(selisihStok))} kg`}
+                          </p>
+                          <p className="text-[10px] text-gray-400">
+                            {row.stok_selisih == null
+                              ? '-'
+                              : !isOpnameApplied(row.opname_status)
+                                ? 'menunggu persetujuan'
+                                : selisihStok < 0 ? 'dikurangi dari stok' : selisihStok > 0 ? 'ditambahkan ke stok' : 'tanpa selisih'}
+                          </p>
+                        </div>
                       </div>
                       <div className="flex items-center justify-end gap-2 pt-1 relative">
                         <button
@@ -461,6 +657,20 @@ const ResepKonsentratPage = () => {
                               >
                                 <Eye className="w-4 h-4" />
                                 Lihat Detail
+                              </button>
+                              <button
+                                onClick={() => { setOpnameTarget(row); setOpenMenu(null); }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-emerald-700 hover:bg-emerald-50 transition-colors text-left"
+                              >
+                                <ClipboardCheck className="w-4 h-4" />
+                                Hitung Fisik
+                              </button>
+                              <button
+                                onClick={() => { setHistoryTarget(row); setOpenMenu(null); }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-left"
+                              >
+                                <ListChecks className="w-4 h-4" />
+                                Riwayat Opname
                               </button>
                               {aktif && (
                                 <button
@@ -537,6 +747,17 @@ const ResepKonsentratPage = () => {
             </>
           )}
         </div>
+
+        {/* Tab: Stock Opname — panel riwayat & aksi opname konsentrat HO */}
+        {activeTab === 'opname' && (
+          <OpnameKonsentratHistoryPanel
+            title="Riwayat Opname Konsentrat HO"
+            fetchHistory={fetchAllOpnameHistory}
+            onAction={runOpnameAction}
+            onChanged={refreshAfterOpnameChange}
+            reportHref="/report/ho/opname-variance"
+          />
+        )}
       </div>
 
       {/* Detail Modal */}
@@ -673,6 +894,31 @@ const ResepKonsentratPage = () => {
           </div>
         </div>
       )}
+
+      <OpnameKonsentratModal
+        isOpen={Boolean(opnameTarget)}
+        onClose={() => setOpnameTarget(null)}
+        onSuccess={(message) => {
+          showSuccess(message);
+          fetchData();
+          fetchOpnameSummary();
+        }}
+        title="Hitung Fisik Konsentrat HO"
+        itemName={opnameTarget?.name || opnameTarget?.kode || '-'}
+        qtySistem={opnameTarget?.total_jumlah || 0}
+        onSubmit={submitOpname}
+      />
+
+      <OpnameKonsentratHistoryModal
+        isOpen={Boolean(historyTarget)}
+        onClose={() => setHistoryTarget(null)}
+        title="Riwayat Opname Konsentrat HO"
+        itemName={historyTarget?.name || null}
+        fetchHistory={fetchOpnameHistory}
+        onAction={runOpnameAction}
+        onChanged={refreshAfterOpnameChange}
+        reportHref="/report/ho/opname-variance"
+      />
 
       {/* Detail Loading Overlay */}
       {detailLoading && (

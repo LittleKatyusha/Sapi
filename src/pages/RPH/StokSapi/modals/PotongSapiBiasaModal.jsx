@@ -12,6 +12,7 @@ const isBackdate = (tglPotong) => Boolean(tglPotong) && String(tglPotong).slice(
 
 const JENIS_POTONG_OPTIONS = [
   { value: 1, label: 'Boning' },
+  { value: 2, label: 'Karkas' },
   { value: 3, label: 'Kulit' },
 ];
 

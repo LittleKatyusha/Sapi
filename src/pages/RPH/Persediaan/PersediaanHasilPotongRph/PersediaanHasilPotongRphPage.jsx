@@ -3,10 +3,12 @@ import { Package, Loader2, Beef, Boxes, CheckCircle2, XCircle, X } from 'lucide-
 import useDocumentTitle from '../../../../hooks/useDocumentTitle';
 import PersediaanTab from './components/PersediaanTab';
 import BoningTab from './components/BoningTab';
+import KarkasTab from './components/KarkasTab';
 import DetailModal from './modals/DetailModal';
 import EditModal from './modals/EditModal';
 import DeleteConfirmationModal from './modals/DeleteConfirmationModal';
 import OpnameStokModal from './modals/OpnameStokModal';
+import OpnameHasilPotongHistoryModal from './modals/OpnameHasilPotongHistoryModal';
 import PersediaanHasilPotongService from '../../../../services/persediaanHasilPotongService';
 import StokSapiService from '../../../../services/stokSapiService';
 import PotongSapiBiasaModal from '../../StokSapi/modals/PotongSapiBiasaModal';
@@ -14,10 +16,16 @@ import PotongSapiBiasaModal from '../../StokSapi/modals/PotongSapiBiasaModal';
 const TABS = [
   { id: 'boning', label: 'Boning', icon: Beef, desc: 'Item potong boning' },
   { id: 'kulit', label: 'Kulit', icon: Boxes, desc: 'Hasil potong kulit' },
+  { id: 'karkas', label: 'Karkas', icon: Package, desc: 'Hasil potong karkas' },
 ];
 
 const fetchTabCount = async (type) => {
   try {
+    if (type === 'karkas') {
+      const res = await PersediaanHasilPotongService.karkasOpnameItems({ start: 0, length: 1 });
+      return { type, count: res.success ? (res.recordsTotal || 0) : null };
+    }
+
     const res = await PersediaanHasilPotongService.getData(type, { start: 0, length: 1, search: '' });
     return { type, count: res.success ? (res.recordsTotal || 0) : null };
   } catch {
@@ -45,6 +53,9 @@ const PersediaanHasilPotongRphPage = () => {
   const [opnameModalOpen, setOpnameModalOpen] = useState(false);
   const [opnameItem, setOpnameItem] = useState(null);
   const [opnameType, setOpnameType] = useState('boning');
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [historyItem, setHistoryItem] = useState(null);
+  const [historyType, setHistoryType] = useState('boning');
 
   // Fetch all tab counts in parallel on mount (progressive disclosure of volume)
   useEffect(() => {
@@ -220,6 +231,21 @@ const PersediaanHasilPotongRphPage = () => {
     showNotification('success', msg || 'Opname stok berhasil disimpan');
   }, [showNotification]);
 
+  const handleOpenHistory = useCallback((item, type) => {
+    setHistoryItem(item);
+    setHistoryType(type || activeTab);
+    setHistoryModalOpen(true);
+  }, [activeTab]);
+
+  const handleHistoryClose = useCallback(() => {
+    setHistoryModalOpen(false);
+    setHistoryItem(null);
+  }, []);
+
+  const handleHistoryChanged = useCallback(() => {
+    setTableRefreshKey((k) => k + 1);
+  }, []);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50/40">
       <div className="mx-auto max-w-full space-y-4 p-4 sm:p-5 lg:p-6">
@@ -322,6 +348,11 @@ const PersediaanHasilPotongRphPage = () => {
                 onOpenEdit={handleOpenEdit}
                 onOpenDelete={handleOpenDelete}
                 onOpenOpname={handleOpenOpname}
+                onOpenHistory={handleOpenHistory}
+              />
+            ) : activeTab === 'karkas' ? (
+              <KarkasTab
+                refreshKey={tableRefreshKey}
               />
             ) : (
               <PersediaanTab
@@ -331,6 +362,7 @@ const PersediaanHasilPotongRphPage = () => {
                 onOpenEdit={handleOpenEdit}
                 onOpenDelete={handleOpenDelete}
                 onOpenOpname={handleOpenOpname}
+                onOpenHistory={handleOpenHistory}
               />
             )}
           </div>
@@ -380,6 +412,13 @@ const PersediaanHasilPotongRphPage = () => {
         onSuccess={handleOpnameSuccess}
         type={opnameType}
         item={opnameItem}
+      />
+      <OpnameHasilPotongHistoryModal
+        isOpen={historyModalOpen}
+        onClose={handleHistoryClose}
+        type={historyType}
+        item={historyItem}
+        onChanged={handleHistoryChanged}
       />
       <PotongSapiBiasaModal
         isOpen={editSapiModalOpen}

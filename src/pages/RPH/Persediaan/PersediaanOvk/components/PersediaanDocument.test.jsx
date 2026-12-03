@@ -8,6 +8,10 @@ import DateColumnPicker from './DateColumnPicker';
 import PersediaanOvkTable from './PersediaanOvkTable';
 
 jest.mock('../../../../../services/persediaanOvkService', () => ({ __esModule: true, default: { downloadDocument: jest.fn() } }));
+jest.mock('react-router-dom', () => ({
+  useNavigate: () => jest.fn(),
+  useLocation: () => ({ pathname: '/rph/persediaan-ovk' }),
+}), { virtual: true });
 jest.mock('../hooks/usePersediaanOvk', () => ({ __esModule: true, default: () => ({
   persediaanData: [1, 2].map(id => ({ id, id_produk: id, id_satuan: 1, harga: 100, nominal: 500, jumlah: 5, nama_produk: 'Sama', satuan: 'botol' })), loading: false, error: null, refresh: jest.fn(),
 }) }));

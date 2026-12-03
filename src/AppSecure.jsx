@@ -222,6 +222,7 @@ const LaporanSemuaSupplierPage = lazy(() => import('./pages/reporting/LaporanSem
 const LaporanPajakPage = lazy(() => import('./pages/reporting/LaporanPajakPage'));
 const LaporanPembelianLainLainPage = lazy(() => import('./pages/reporting/LaporanPembelianLainLainPage'));
 const ReportHoPage = lazy(() => import('./pages/reporting/ho/ReportHoPage'));
+const OpnameVariancePage = lazy(() => import('./pages/reporting/ho/OpnameVariancePage'));
 const EartagHoPage = lazy(() => import('./pages/ho/eartag/EartagHoPage'));
 
 // RPH Hutang Piutang & Payment (P4)
@@ -706,6 +707,7 @@ function AppSecure() {
               <Route path="/report/ho/stok-feedmil" element={<StokFeedmilHoPage />} />
               <Route path="/ho/stok-ovk" element={<StokOvkHoPage />} />
               <Route path="/report/ho/stok-ovk" element={<StokOvkHoPage />} />
+              <Route path="/report/ho/opname-variance" element={<OpnameVariancePage />} />
 
               {/* HO Bank Deposit Routes */}
               <Route path="/ho/bank-deposit" element={<BankDepositPage />} />

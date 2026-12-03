@@ -11,7 +11,7 @@ import { getInventoryAccess, getInventoryOffice } from '../../../../services/inv
 import { formatNumber } from '../constants/dummyData';
 import { Notification } from '../../../../components/shared/NotificationComponent';
 
-const StokDetailTab = ({ onOvk, onPotongPaksa, onPotongSapiBiasa, onSapiMati, refreshTrigger = 0, officeSelector }) => {
+const StokDetailTab = ({ onOvk, onPotongPaksa, onPotongSapiBiasa, onSapiMati, onOpenOpname, onOpenHistory, refreshTrigger = 0, officeSelector }) => {
   const navigate = useNavigate();
   const needsOffice = Boolean(getInventoryAccess() && !getInventoryOffice());
   const { download, downloading, downloadError } = useStokSapiDocument();
@@ -616,6 +616,8 @@ const StokDetailTab = ({ onOvk, onPotongPaksa, onPotongSapiBiasa, onSapiMati, re
                         onPotongPaksa={() => onPotongPaksa(row)}
                         onPotongSapiBiasa={() => onPotongSapiBiasa(row)}
                         onSapiMati={() => onSapiMati(row)}
+                        onOpname={() => onOpenOpname?.(row, 'ternak')}
+                        onHistory={() => onOpenHistory?.(row, 'ternak')}
                     />
                   </div>
                 </td>

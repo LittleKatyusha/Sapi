@@ -5,6 +5,8 @@ class PersediaanHasilPotongService {
   static API_SAPI = '/api/rph/persediaan/sapi';
   static API_KARKAS = '/api/rph/persediaan/karkas';
   static API_KULIT = '/api/rph/persediaan/kulit';
+  // P3.1 — opname ternak (sapi hidup) memakai endpoint pemeliharaan sapi.
+  static API_TERNAK = '/api/rph/pemeliharaansapi';
 
   static getEndpoint(type) {
     const endpoints = {
@@ -12,9 +14,18 @@ class PersediaanHasilPotongService {
       sapi: this.API_SAPI,
       karkas: this.API_KARKAS,
       kulit: this.API_KULIT,
+      ternak: this.API_TERNAK,
+      // P3.2 — opname ekor per kandang memakai endpoint pemeliharaan sapi.
+      ternak_kandang: this.API_TERNAK,
     };
 
     return endpoints[type];
+  }
+
+  /** P3.2 — base path opname; kandang memakai sub-path /opname/kandang. */
+  static getOpnameBase(type) {
+    const endpoint = this.getEndpoint(type);
+    return type === 'ternak_kandang' ? `${endpoint}/opname/kandang` : `${endpoint}/opname`;
   }
 
   static async getData(type, params = {}) {
@@ -112,6 +123,100 @@ class PersediaanHasilPotongService {
         errorMessage = error.message;
       }
       return { success: false, data: null, message: errorMessage };
+    }
+  }
+
+  static async opnameHistory(type, params = {}) {
+    const endpoint = this.getEndpoint(type);
+    if (!endpoint) return { success: false, data: null, message: 'Invalid type' };
+
+    try {
+      const response = await HttpClient.get(`${this.getOpnameBase(type)}/data`, { params, cache: false });
+      return {
+        success: true,
+        data: response?.data?.data || [],
+        pagination: response?.data?.pagination || { current_page: 1, last_page: 1, total: 0 },
+        message: 'ok',
+      };
+    } catch (error) {
+      console.error(`PersediaanHasilPotongService.opnameHistory(${type}) error:`, error);
+      return {
+        success: false,
+        data: [],
+        pagination: { current_page: 1, last_page: 1, total: 0 },
+        message: error?.data?.message || error?.message || 'Gagal memuat riwayat opname',
+      };
+    }
+  }
+
+  /**
+   * P2-3 — daftar baris potong karkas per item (tab Karkas & opname).
+   */
+  static async karkasOpnameItems(params = {}) {
+    try {
+      const response = await HttpClient.get(`${this.API_KARKAS}/opname/items`, { params, cache: false });
+      return {
+        success: true,
+        data: response?.data || [],
+        recordsTotal: response?.recordsTotal || 0,
+        recordsFiltered: response?.recordsFiltered || 0,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        data: [],
+        recordsTotal: 0,
+        recordsFiltered: 0,
+        message: error?.data?.message || error?.message || 'Gagal memuat baris karkas',
+      };
+    }
+  }
+
+  /** Ringkasan sesi opname per tipe (badge tab). */
+  static async opnameSummary(type, params = {}) {
+    const endpoint = this.getEndpoint(type);
+    if (!endpoint) return { success: false, data: {} };
+
+    try {
+      const response = await HttpClient.get(`${this.getOpnameBase(type)}/summary`, { params, cache: false });
+      return { success: true, data: response?.data || {} };
+    } catch (error) {
+      return {
+        success: false,
+        data: {},
+        message: error?.data?.message || error?.message || 'Gagal memuat ringkasan opname',
+      };
+    }
+  }
+
+  static async opnameVerify(type, payload) {
+    return this.postOpnameAction(type, 'verify', payload);
+  }
+
+  static async opnameApprove(type, payload) {
+    return this.postOpnameAction(type, 'approve', payload);
+  }
+
+  static async opnameCancel(type, payload) {
+    return this.postOpnameAction(type, 'cancel', payload);
+  }
+
+  static async postOpnameAction(type, action, payload) {
+    const endpoint = this.getEndpoint(type);
+    if (!endpoint) return { success: false, data: null, message: 'Invalid type' };
+
+    try {
+      const response = await HttpClient.post(`${this.getOpnameBase(type)}/${action}`, payload, {
+        headers: { 'X-Idempotency-Key': `opname-${type}-${action}-${Date.now()}` },
+      });
+      return { success: true, data: response?.data, message: response?.message || 'Berhasil' };
+    } catch (error) {
+      console.error(`PersediaanHasilPotongService.postOpnameAction(${type}, ${action}) error:`, error);
+      return {
+        success: false,
+        data: null,
+        message: error?.data?.message || error?.response?.data?.message || error?.message || 'Aksi gagal diproses',
+      };
     }
   }
 

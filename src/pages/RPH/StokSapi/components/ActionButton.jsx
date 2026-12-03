@@ -3,7 +3,7 @@ import { MoreVertical } from 'lucide-react';
 import ActionMenu from './ActionMenu';
 import { getInventoryAccess, getInventoryOffice } from '../../../../services/inventoryScope';
 
-const ActionButton = ({ row, openMenuId, setOpenMenuId, onEdit, onDelete, onDetail, onOvk, onPotongPaksa, onPotongSapiBiasa, onSapiMati, deathLabel, isActive, onDownload, downloadLabel, downloading }) => {
+const ActionButton = ({ row, openMenuId, setOpenMenuId, onEdit, onDelete, onDetail, onOvk, onPotongPaksa, onPotongSapiBiasa, onSapiMati, onOpname, onHistory, deathLabel, isActive, onDownload, downloadLabel, downloading }) => {
   const buttonRef = useRef(null);
   const [isAnimating, setIsAnimating] = useState(false);
   const needsOffice = Boolean(getInventoryAccess() && !getInventoryOffice());
@@ -33,12 +33,12 @@ const ActionButton = ({ row, openMenuId, setOpenMenuId, onEdit, onDelete, onDeta
       <button
         type="button"
         disabled={needsOffice}
-        title={needsOffice ? 'Pilih satu RPH untuk tindakan atau unduhan.' : undefined}
+        title={needsOffice ? 'Pilih satu RPH pada dropdown “Pilih RPH” untuk mengaktifkan aksi.' : undefined}
         ref={buttonRef}
         onClick={handleAction}
         onKeyDown={handleKeyDown}
         tabIndex={0}
-        className={`p-2.5 text-gray-600 bg-white border border-gray-300 shadow-sm hover:text-blue-600 hover:bg-blue-50 hover:border-blue-300 transition-all duration-150 rounded-lg hover:scale-105 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 group ${
+        className={`p-2.5 text-gray-600 bg-white border border-gray-300 shadow-sm hover:text-blue-600 hover:bg-blue-50 hover:border-blue-300 transition-all duration-150 rounded-lg hover:scale-105 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 group disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:bg-white disabled:hover:text-gray-600 ${
           openMenuId === (row.id || row.encryptedPid) ? 'bg-blue-50 text-blue-600 border-blue-400 shadow-md scale-105' : ''
         } ${isAnimating ? 'animate-pulse' : ''}`}
         aria-label="Menu Aksi"
@@ -63,6 +63,8 @@ const ActionButton = ({ row, openMenuId, setOpenMenuId, onEdit, onDelete, onDeta
           onPotongPaksa={onPotongPaksa}
           onPotongSapiBiasa={onPotongSapiBiasa}
           onSapiMati={onSapiMati}
+          onOpname={onOpname}
+          onHistory={onHistory}
           deathLabel={deathLabel}
           onDownload={onDownload}
           downloadLabel={downloadLabel}

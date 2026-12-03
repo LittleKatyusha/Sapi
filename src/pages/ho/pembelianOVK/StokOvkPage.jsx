@@ -1,14 +1,28 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Package, AlertCircle, Boxes, RefreshCw, RotateCcw, ChevronLeft, ChevronRight, Edit3, History } from 'lucide-react';
+import { Search, Package, AlertCircle, Boxes, RefreshCw, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
 import StokOvkHoService from '../../../services/stokOvkHoService';
 import { formatCurrency } from '../penjualan/utils/formatters';
 import OpnameStokModal from '../pembelianFeedmil/modals/OpnameStokModal';
 import HistoryOpnameModal from '../pembelianFeedmil/modals/HistoryOpnameModal';
+import StockActionMenu from '../pembelianFeedmil/components/StockActionMenu';
+import SearchableSelect from '../../../components/shared/SearchableSelect';
+import { OPNAME_STATUS_OPTIONS } from '../pembelianFeedmil/constants/opnameStatusOptions';
 
 const DEFAULT_PER_PAGE = 15;
 
 const formatNumber = (val) =>
     new Intl.NumberFormat('id-ID').format(val || 0);
+
+// Stok hasil opname: null berarti item belum pernah diopname (hitung fisik).
+const isEmptyQty = (val) => val === null || val === undefined || val === '';
+const formatOpnameQty = (val) => (isEmptyQty(val) ? '-' : formatNumber(Number(val)));
+
+const selisihColor = (val) => {
+    if (isEmptyQty(val)) return 'text-gray-300';
+    const num = Number(val);
+    if (Math.abs(num) < 0.001) return 'text-gray-500';
+    return num > 0 ? 'text-emerald-700' : 'text-red-600';
+};
 
 /**
  * Inner content untuk tab Stok OVK (tanpa modal wrapper).
@@ -19,6 +33,8 @@ export const StokOvkContent = () => {
     const [error, setError] = useState(null);
     const [searchInput, setSearchInput] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
+    const [pendingFilterInput, setPendingFilterInput] = useState('');
+    const [appliedPending, setAppliedPending] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [perPage, setPerPage] = useState(DEFAULT_PER_PAGE);
     const [totalRecords, setTotalRecords] = useState(0);
@@ -28,12 +44,23 @@ export const StokOvkContent = () => {
     const [opnameModalOpen, setOpnameModalOpen] = useState(false);
     const [selectedItem, setSelectedItem] = useState(null);
     const [historyOpen, setHistoryOpen] = useState(false);
+    const [historyItem, setHistoryItem] = useState(null);
 
-    const fetchStok = useCallback(async (page = 1, search = '', perPg = DEFAULT_PER_PAGE) => {
+    const openOpname = (row) => {
+        setSelectedItem(row);
+        setOpnameModalOpen(true);
+    };
+
+    const openHistory = (row) => {
+        setHistoryItem(row);
+        setHistoryOpen(true);
+    };
+
+    const fetchStok = useCallback(async (page = 1, search = '', perPg = DEFAULT_PER_PAGE, pending = '') => {
         setLoading(true);
         setError(null);
         try {
-            const response = await StokOvkHoService.getData({ search, page, perPage: perPg });
+            const response = await StokOvkHoService.getData({ search, page, perPage: perPg, opnamePending: pending });
             const rows = response?.data ?? response ?? [];
             setStokList(Array.isArray(rows) ? rows : []);
             setTotalRecords(response?.recordsTotal ?? response?.recordsFiltered ?? (Array.isArray(rows) ? rows.length : 0));
@@ -52,27 +79,30 @@ export const StokOvkContent = () => {
 
     const handleSearch = () => {
         setAppliedSearch(searchInput.trim());
+        setAppliedPending(pendingFilterInput);
         setCurrentPage(1);
-        fetchStok(1, searchInput.trim(), perPage);
+        fetchStok(1, searchInput.trim(), perPage, pendingFilterInput);
     };
 
     const handleReset = () => {
         setSearchInput('');
+        setPendingFilterInput('');
         setAppliedSearch('');
+        setAppliedPending('');
         setCurrentPage(1);
-        fetchStok(1, '', perPage);
+        fetchStok(1, '', perPage, '');
     };
 
     const handlePageChange = (newPage) => {
         if (newPage < 1 || newPage > totalPages) return;
         setCurrentPage(newPage);
-        fetchStok(newPage, appliedSearch, perPage);
+        fetchStok(newPage, appliedSearch, perPage, appliedPending);
     };
 
     const handlePerPageChange = (newPerPage) => {
         setPerPage(newPerPage);
         setCurrentPage(1);
-        fetchStok(1, appliedSearch, newPerPage);
+        fetchStok(1, appliedSearch, newPerPage, appliedPending);
     };
 
     const startItem = totalRecords === 0 ? 0 : (currentPage - 1) * perPage + 1;
@@ -81,11 +111,7 @@ export const StokOvkContent = () => {
 
     return (
         <div className="space-y-4">
-            <div className="flex justify-end">
-                <button onClick={() => setHistoryOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50">
-                    <History className="h-4 w-4" /> Riwayat Opname
-                </button>
-            </div>
+            {/* Aksi opname tersedia per item melalui menu titik-3 di tabel. */}
             {/* Stats */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div className="bg-white rounded-lg p-3 border border-gray-200 shadow-sm">
@@ -125,6 +151,19 @@ export const StokOvkContent = () => {
                             className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-colors"
                         />
                     </div>
+                    <div className="min-w-[200px]">
+                        <SearchableSelect
+                            options={OPNAME_STATUS_OPTIONS}
+                            value={pendingFilterInput}
+                            onChange={(value) => setPendingFilterInput(value || '')}
+                            placeholder="Status opname"
+                            isClearable={false}
+                            isSearchable={false}
+                            accentColor="green"
+                            maxMenuHeight={220}
+                            menuZIndex={9999}
+                        />
+                    </div>
                     <button
                         onClick={handleSearch}
                         disabled={loading}
@@ -158,7 +197,7 @@ export const StokOvkContent = () => {
                         </div>
                         <p className="text-sm text-red-600 font-medium text-center">{error}</p>
                         <button
-                            onClick={() => fetchStok(currentPage, appliedSearch, perPage)}
+                            onClick={() => fetchStok(currentPage, appliedSearch, perPage, appliedPending)}
                             className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
                         >
                             Coba Lagi
@@ -186,12 +225,18 @@ export const StokOvkContent = () => {
                                         <th className="px-4 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Markup</th>
                                         <th className="px-4 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Harga Jual</th>
                                         <th className="px-4 py-2.5 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">Stok</th>
+                                        <th className="px-4 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide" title="Stok sistem saat opname terakhir (stok lama)">Stok Lama</th>
+                                        <th className="px-4 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide" title="Stok fisik hasil hitung pada opname terakhir">Stok Fisik</th>
+                                        <th className="px-4 py-2.5 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide" title="Fisik − Sistem pada opname terakhir">Selisih</th>
                                         <th className="px-4 py-2.5 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
                                     {stokList.map((item) => {
                                         const jumlah = parseFloat(item.jumlah) || 0;
+                                        const opnameTitle = item.opname_kode
+                                            ? `${item.opname_kode} · ${item.opname_status || '-'} · ${item.opname_tanggal || '-'}`
+                                            : 'Belum ada opname';
                                         return (
                                             <tr key={item.id} className="hover:bg-gray-50">
                                                 <td className="px-4 py-3 text-sm text-gray-900 font-medium">
@@ -200,6 +245,21 @@ export const StokOvkContent = () => {
                                                             <Package className="w-3.5 h-3.5 text-green-600" />
                                                         </div>
                                                         <span className="truncate">{item.NAME || item.name || '-'}</span>
+                                                        {Number(item.opname_pending_count || 0) > 0 && (
+                                                            <span
+                                                                className={`ml-1 shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                                    item.opname_pending_status === 'COUNTING'
+                                                                        ? 'bg-amber-100 text-amber-700'
+                                                                        : 'bg-sky-100 text-sky-700'
+                                                                }`}
+                                                                title={item.opname_pending_status === 'COUNTING'
+                                                                    ? 'Ada hitung fisik yang belum diverifikasi'
+                                                                    : 'Ada opname yang belum disetujui'}
+                                                            >
+                                                                {item.opname_pending_status === 'COUNTING' ? 'Perlu verifikasi' : 'Perlu disetujui'}
+                                                                {Number(item.opname_pending_count) > 1 ? ` (${item.opname_pending_count})` : ''}
+                                                            </span>
+                                                        )}
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-3 text-sm text-gray-700 text-right">
@@ -216,17 +276,19 @@ export const StokOvkContent = () => {
                                                         {formatNumber(jumlah)}
                                                     </span>
                                                 </td>
+                                                <td className="px-4 py-3 text-right text-sm text-gray-700" title={opnameTitle}>
+                                                    {formatOpnameQty(item.stok_sistem)}
+                                                </td>
+                                                <td className="px-4 py-3 text-right text-sm font-medium text-gray-900" title={opnameTitle}>
+                                                    {formatOpnameQty(item.stok_fisik)}
+                                                </td>
+                                                <td className={`px-4 py-3 text-center text-sm font-semibold ${selisihColor(item.stok_selisih)}`} title={opnameTitle}>
+                                                    {isEmptyQty(item.stok_selisih)
+                                                        ? '-'
+                                                        : `${Number(item.stok_selisih) > 0 ? '+' : ''}${formatOpnameQty(item.stok_selisih)}`}
+                                                </td>
                                                 <td className="px-4 py-3 text-center">
-                                                    <button
-                                                        onClick={() => {
-                                                            setSelectedItem(item);
-                                                            setOpnameModalOpen(true);
-                                                        }}
-                                                        className="inline-flex items-center justify-center p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                                                        title="Opname Stok"
-                                                    >
-                                                        <Edit3 className="w-4 h-4" />
-                                                    </button>
+                                                    <StockActionMenu row={item} onOpname={openOpname} onHistory={openHistory} />
                                                 </td>
                                             </tr>
                                         );
@@ -250,23 +312,31 @@ export const StokOvkContent = () => {
                                                     <p className="text-sm font-medium text-gray-900 truncate">
                                                         {item.NAME || item.name || '-'}
                                                     </p>
+                                                    {Number(item.opname_pending_count || 0) > 0 && (
+                                                        <span
+                                                            className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                                item.opname_pending_status === 'COUNTING'
+                                                                    ? 'bg-amber-100 text-amber-700'
+                                                                    : 'bg-sky-100 text-sky-700'
+                                                            }`}
+                                                        >
+                                                            {item.opname_pending_status === 'COUNTING' ? 'Perlu verifikasi' : 'Perlu disetujui'}
+                                                            {Number(item.opname_pending_count) > 1 ? ` (${item.opname_pending_count})` : ''}
+                                                        </span>
+                                                    )}
                                                     <p className="text-xs text-gray-500">Harga Jual: {formatCurrency(item.harga_jual)}</p>
+                                                    {!isEmptyQty(item.stok_fisik) && (
+                                                        <p className="text-[11px] text-gray-500">
+                                                            Sistem {formatOpnameQty(item.stok_sistem)} · Fisik {formatOpnameQty(item.stok_fisik)} · Selisih {formatOpnameQty(item.stok_selisih)}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 shrink-0">
                                                     {formatNumber(jumlah)}
                                                 </span>
-                                                <button
-                                                    onClick={() => {
-                                                        setSelectedItem(item);
-                                                        setOpnameModalOpen(true);
-                                                    }}
-                                                    className="inline-flex items-center justify-center p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                                                    title="Opname Stok"
-                                                >
-                                                    <Edit3 className="w-4 h-4" />
-                                                </button>
+                                                <StockActionMenu row={item} onOpname={openOpname} onHistory={openHistory} />
                                             </div>
                                         </div>
                                     </div>
@@ -322,11 +392,17 @@ export const StokOvkContent = () => {
                     setOpnameModalOpen(false);
                     setSelectedItem(null);
                 }}
-                onSaved={() => fetchStok(currentPage, appliedSearch, perPage)}
+                onSaved={() => fetchStok(currentPage, appliedSearch, perPage, appliedPending)}
                 tipeStok="OVK"
                 selectedItem={selectedItem}
             />
-            <HistoryOpnameModal isOpen={historyOpen} onClose={() => setHistoryOpen(false)} tipeStok="OVK" />
+            <HistoryOpnameModal
+                isOpen={historyOpen}
+                item={historyItem}
+                onClose={() => { setHistoryOpen(false); setHistoryItem(null); fetchStok(currentPage, appliedSearch, perPage, appliedPending); }}
+                tipeStok="OVK"
+                onChanged={() => fetchStok(currentPage, appliedSearch, perPage, appliedPending)}
+            />
         </div>
     );
 };

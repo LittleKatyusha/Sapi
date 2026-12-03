@@ -1,267 +1,293 @@
-import React, { useState, useEffect } from 'react';
-import { X, Plus, Minus, Save, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Save, X } from 'lucide-react';
 import OpnameStokService from '../../../../services/opnameStokService';
 
+const formatNumber = (value) => new Intl.NumberFormat('id-ID', {
+  maximumFractionDigits: 3,
+}).format(Number(value) || 0);
+
+const formatRupiah = (value) => new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  maximumFractionDigits: 0,
+}).format(Number(value) || 0);
+
+const KONDISI_OPTIONS = [
+  { value: 'baik', label: 'Baik' },
+  { value: 'rusak', label: 'Rusak' },
+  { value: 'hilang', label: 'Hilang' },
+];
+
+/**
+ * P1 — Opname berbasis HITUNG FISIK (bukan input selisih).
+ *
+ * Menyimpan sesi berstatus COUNTING; stok & jurnal baru berubah setelah
+ * diverifikasi lalu disetujui di Riwayat Opname.
+ */
 const OpnameStokModal = ({ isOpen, onClose, onSaved, tipeStok, selectedItem }) => {
-  const [formData, setFormData] = useState({
-    id_item: '',
-    item_name: '',
-    tipe_opname: 'PENAMBAHAN',
-    jumlah: '',
-    satuan: 'kg',
-    tanggal_opname: new Date().toISOString().split('T')[0],
-    alasan: '',
-  });
+  const [qtyFisik, setQtyFisik] = useState('');
+  const [kondisi, setKondisi] = useState('baik');
+  const [satuan, setSatuan] = useState(tipeStok === 'FEEDMIL' ? 'kg' : 'pcs');
+  const [tanggalOpname, setTanggalOpname] = useState(new Date().toISOString().split('T')[0]);
+  const [alasan, setAlasan] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState(null);
+  const [idempotencyKey, setIdempotencyKey] = useState('');
+
+  const currentStock = Number(selectedItem?.jumlah ?? 0);
+  const itemName = selectedItem?.NAME || selectedItem?.name || selectedItem?.item_name || '-';
+  const hargaSatuan = Number(selectedItem?.harga_beli ?? 0);
+
+  const selisih = useMemo(() => {
+    const qty = parseFloat(qtyFisik);
+    if (!Number.isFinite(qty)) return null;
+    return Math.round((qty - currentStock) * 1000) / 1000;
+  }, [qtyFisik, currentStock]);
+
+  const nilai = selisih == null ? 0 : Math.abs(selisih) * hargaSatuan;
 
   useEffect(() => {
-    if (isOpen && selectedItem) {
-      const idItem = selectedItem.id_item || selectedItem.ID_ITEM || selectedItem.id_item_ovk || selectedItem.id || '';
-      const idSatuan = selectedItem.id_satuan || '';
-      const matchedSatuan = selectedItem.satuan || (selectedItem.NAME && selectedItem.NAME.match(/\(([^)]+)\)$/)?.[1]) || (tipeStok === 'FEEDMIL' ? 'kg' : 'pcs');
-      setFormData({
-        id_item: idItem,
-        id_satuan: idSatuan,
-        item_name: selectedItem.NAME || selectedItem.name || selectedItem.item_name || selectedItem.nama_item || selectedItem.produk || '',
-        tipe_opname: 'PENAMBAHAN',
-        jumlah: '',
-        satuan: matchedSatuan,
-        tanggal_opname: new Date().toISOString().split('T')[0],
-        alasan: '',
-      });
-      setError(null);
-      setSuccess(false);
-    }
+    if (!isOpen || !selectedItem) return;
+
+    setQtyFisik('');
+    setKondisi('baik');
+    setSatuan(tipeStok === 'FEEDMIL' ? 'kg' : 'pcs');
+    setTanggalOpname(new Date().toISOString().split('T')[0]);
+    setAlasan('');
+    setError(null);
+    setSuccess(null);
+    setIdempotencyKey(`opname-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
   }, [isOpen, selectedItem, tipeStok]);
 
-  // Debug log untuk melihat data yang masuk
-  useEffect(() => {
-    if (isOpen && selectedItem) {
-      console.log('OpnameModal - selectedItem:', selectedItem);
-      console.log('OpnameModal - tipeStok:', tipeStok);
-    }
-  }, [isOpen, selectedItem, tipeStok]);
+  if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
-    setSuccess(false);
+
+    const qty = parseFloat(qtyFisik);
+
+    if (!Number.isFinite(qty) || qty < 0) {
+      setError('Stok fisik wajib diisi dan tidak boleh negatif.');
+      return;
+    }
+    if (!tanggalOpname) {
+      setError('Tanggal opname wajib diisi.');
+      return;
+    }
+    if (!alasan.trim() || alasan.trim().length < 3) {
+      setError('Alasan opname wajib diisi (minimal 3 karakter).');
+      return;
+    }
+
+    const idItem = selectedItem?.id_item || selectedItem?.ID_ITEM || selectedItem?.id;
+    const idSatuan = selectedItem?.id_satuan;
+
+    if (!idItem && !idSatuan) {
+      setError(`Data item ${tipeStok === 'FEEDMIL' ? 'Feedmil' : 'OVK'} tidak memiliki ID yang valid.`);
+      return;
+    }
+
+    const payload = {
+      id_item: Number(idItem || idSatuan),
+      item_name: itemName,
+      qty_fisik: qty,
+      kondisi,
+      satuan,
+      tanggal_opname: tanggalOpname,
+      alasan: alasan.trim(),
+    };
+
+    if (idSatuan) {
+      payload.id_satuan = Number(idSatuan);
+    }
+
+    setLoading(true);
 
     try {
-      // Debug log
-      console.log('Submitting opname:', { tipeStok, selectedItem, formData });
-
-      const idItem = selectedItem?.id_item || selectedItem?.ID_ITEM || selectedItem?.id_item_ovk || selectedItem?.id || formData.id_item;
-      const idSatuan = selectedItem?.id_satuan || formData.id_satuan;
-
-      if (!idItem && !idSatuan) {
-        setError(`Data item ${tipeStok === 'FEEDMIL' ? 'Feedmil' : 'OVK'} tidak memiliki ID yang valid.`);
-        setLoading(false);
-        return;
-      }
-
-      // Map field names based on tipeStok
-      const payload = {
-        ...formData,
-        id_item: Number(idItem || idSatuan),
-        jumlah: parseFloat(formData.jumlah),
-      };
-
-      if (idSatuan) {
-        payload.id_satuan = Number(idSatuan);
-      }
-
-      console.log('Final payload:', payload);
-
-      let response;
-      if (tipeStok === 'FEEDMIL') {
-        response = await OpnameStokService.storeFeedmil(payload);
-      } else {
-        response = await OpnameStokService.storeOvk(payload);
-      }
+      const requestOptions = { headers: { 'X-Idempotency-Key': idempotencyKey } };
+      const response = tipeStok === 'FEEDMIL'
+        ? await OpnameStokService.storeFeedmil(payload, requestOptions)
+        : await OpnameStokService.storeOvk(payload, requestOptions);
 
       if (response?.status === 'ok') {
-        setSuccess(true);
+        setSuccess(response.data || {});
         await onSaved?.();
         setTimeout(() => {
           onClose();
-          setSuccess(false);
-        }, 1500);
+          setSuccess(null);
+        }, 2000);
       } else {
-        setError(response?.message || 'Gagal menyimpan opname');
+        setError(response?.message || 'Gagal menyimpan sesi opname');
       }
     } catch (err) {
-      setError(err?.response?.data?.message || err?.message || 'Gagal menyimpan opname');
+      setError(err?.response?.data?.message || err?.message || 'Gagal menyimpan sesi opname');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleClose = () => {
-    if (!loading) {
-      onClose();
-    }
+  const selisihLabel = () => {
+    if (selisih == null) return '-';
+    if (Math.abs(selisih) < 0.001) return 'Sesuai (0)';
+    return selisih > 0 ? `Lebih +${formatNumber(selisih)}` : `Kurang ${formatNumber(selisih)}`;
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
-        <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="text-lg font-semibold text-gray-900">
-            Opname Stok {tipeStok === 'FEEDMIL' ? 'Feedmil' : 'OVK'}
-          </h2>
-          <button
-            onClick={handleClose}
-            disabled={loading}
-            className="text-gray-400 hover:text-gray-600 disabled:opacity-50"
-          >
-            <X className="w-5 h-5" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <header className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="rounded-xl bg-emerald-100 p-2 text-emerald-700"><ClipboardCheck className="h-5 w-5" /></span>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Hitung Fisik {tipeStok === 'FEEDMIL' ? 'Feedmil' : 'OVK'}</h2>
+              <p className="text-xs text-slate-500">Isi stok hasil hitung. Stok berubah setelah verifikasi & persetujuan.</p>
+            </div>
+          </div>
+          <button onClick={onClose} disabled={loading} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 disabled:opacity-50" aria-label="Tutup">
+            <X className="h-5 w-5" />
           </button>
-        </div>
+        </header>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+        <form onSubmit={handleSubmit} className="max-h-[80vh] space-y-4 overflow-y-auto p-5">
           {success && (
-            <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded">
-              Opname berhasil disimpan
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+              <p className="flex items-center gap-2 font-semibold">
+                <CheckCircle2 className="h-4 w-4" /> Sesi opname tersimpan
+              </p>
+              <p className="mt-1">
+                Kode sesi <strong>{success.kode_sesi || '-'}</strong> · status <strong>{success.status || 'COUNTING'}</strong>.
+                Lanjutkan <strong>Verifikasi</strong> lalu <strong>Setujui</strong> di Riwayat Opname.
+              </p>
             </div>
           )}
 
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded flex items-start gap-2">
-              <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-              <span className="text-sm">{error}</span>
+            <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Item
-            </label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Item</label>
             <input
               type="text"
-              value={formData.item_name}
+              value={itemName}
               disabled
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
+              className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-600"
             />
           </div>
 
+          <div className="space-y-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-slate-500">Stok sistem (snapshot)</span>
+              <span className="font-semibold text-slate-900">{formatNumber(currentStock)} {satuan}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-slate-500">Selisih</span>
+              <span className={`font-semibold ${
+                selisih == null || Math.abs(selisih) < 0.001
+                  ? 'text-slate-500'
+                  : selisih > 0 ? 'text-emerald-700' : 'text-red-600'
+              }`}>{selisihLabel()}</span>
+            </div>
+            {hargaSatuan > 0 && (
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-slate-500">Estimasi nilai selisih</span>
+                <span className="font-semibold text-slate-900">{formatRupiah(nilai)}</span>
+              </div>
+            )}
+          </div>
+
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Tipe Opname
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Stok fisik hasil hitung <span className="text-red-500">*</span>
             </label>
-            <div className="flex gap-4">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="tipe_opname"
-                  value="PENAMBAHAN"
-                  checked={formData.tipe_opname === 'PENAMBAHAN'}
-                  onChange={(e) => setFormData({ ...formData, tipe_opname: e.target.value })}
-                  className="text-emerald-600"
-                />
-                <span className="flex items-center gap-1 text-sm">
-                  <Plus className="w-4 h-4 text-emerald-600" />
-                  Penambahan
-                </span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="tipe_opname"
-                  value="PENGURANGAN"
-                  checked={formData.tipe_opname === 'PENGURANGAN'}
-                  onChange={(e) => setFormData({ ...formData, tipe_opname: e.target.value })}
-                  className="text-red-600"
-                />
-                <span className="flex items-center gap-1 text-sm">
-                  <Minus className="w-4 h-4 text-red-600" />
-                  Pengurangan
-                </span>
-              </label>
+            <div className="relative">
+              <input
+                type="number"
+                step="0.001"
+                min="0"
+                required
+                value={qtyFisik}
+                onChange={(e) => setQtyFisik(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-14 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                placeholder="Contoh: 9170"
+              />
+              <span className="absolute right-3 top-2 text-xs font-semibold text-slate-400">{satuan}</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">Satuan</label>
+              <input
+                type="text"
+                value={satuan}
+                onChange={(e) => setSatuan(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">Kondisi</label>
+              <select
+                value={kondisi}
+                onChange={(e) => setKondisi(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              >
+                {KONDISI_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Jumlah
-            </label>
-            <input
-              type="number"
-              step="0.001"
-              min="0"
-              required
-              value={formData.jumlah}
-              onChange={(e) => setFormData({ ...formData, jumlah: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Masukkan jumlah penyesuaian"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Satuan
-            </label>
-            <input
-              type="text"
-              value={formData.satuan}
-              onChange={(e) => setFormData({ ...formData, satuan: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Tanggal Opname
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Tanggal opname <span className="text-red-500">*</span>
             </label>
             <input
               type="date"
               required
-              value={formData.tanggal_opname}
-              onChange={(e) => setFormData({ ...formData, tanggal_opname: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              max={new Date().toISOString().split('T')[0]}
+              value={tanggalOpname}
+              onChange={(e) => setTanggalOpname(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Alasan (opsional)
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Alasan / keterangan <span className="text-red-500">*</span>
             </label>
             <textarea
-              value={formData.alasan}
-              onChange={(e) => setFormData({ ...formData, alasan: e.target.value })}
-              rows="3"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Misal: Stok rusak, selisih hitung, dll"
+              value={alasan}
+              onChange={(e) => setAlasan(e.target.value)}
+              rows={3}
+              required
+              minLength={3}
+              placeholder="Contoh: stock opname bulanan, selisih timbang, produk rusak"
+              className="w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
 
-          <div className="flex gap-3 pt-4">
+          <div className="flex items-center gap-2.5 pt-1">
             <button
               type="button"
-              onClick={handleClose}
+              onClick={onClose}
               disabled={loading}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="flex-1 rounded-lg border border-slate-200 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-2"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
-              {loading ? (
-                'Menyimpan...'
-              ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  Simpan
-                </>
-              )}
+              {loading ? 'Menyimpan...' : (<><Save className="h-4 w-4" /> Simpan Sesi Opname</>)}
             </button>
           </div>
         </form>

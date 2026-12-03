@@ -37,7 +37,7 @@ test('stock selector lives only in each real tab filter; search and focus preser
   configureInventoryScope(user, offices);
   selectInventoryOffice(7);
   const { container } = render(<Gate><StokSapiPage /></Gate>);
-  await screen.findByPlaceholderText('Eartag, jenis sapi, pemasok, nota...');
+  await screen.findByPlaceholderText('Eartag, eartag supplier, jenis sapi, pemasok, nota...');
   fireEvent.change(screen.getByLabelText('RPH Persediaan'), { target: { value: '7' } });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Cari', exact: true })).toBeEnabled());
   for (const tab of ['Ringkas', 'Potong Paksa', 'Sapi Mati', 'Detail']) {
@@ -49,7 +49,7 @@ test('stock selector lives only in each real tab filter; search and focus preser
     expect(screen.getByRole('option', { name: 'Semua RPH' })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Memuat...')).not.toBeInTheDocument());
   }
-  const search = screen.getByPlaceholderText('Eartag, jenis sapi, pemasok, nota...');
+  const search = screen.getByPlaceholderText('Eartag, eartag supplier, jenis sapi, pemasok, nota...');
   fireEvent.change(search, { target: { value: 'Sapi A' } });
   fireEvent.click(screen.getByRole('button', { name: 'Cari', exact: true }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Cari', exact: true })).toBeEnabled());

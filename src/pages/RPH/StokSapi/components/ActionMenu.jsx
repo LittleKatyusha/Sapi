@@ -1,8 +1,8 @@
 import React, { useRef, useState, useLayoutEffect, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Eye, Edit, Trash2, Package, Scissors, AlertTriangle, Beef, Download, Loader2 } from 'lucide-react';
+import { Eye, Edit, Trash2, Package, Scissors, AlertTriangle, Beef, Download, Loader2, ClipboardCheck, History } from 'lucide-react';
 
-const ActionMenu = ({ row, onEdit, onDelete, onDetail, onOvk, onPotongPaksa, onPotongSapiBiasa, onSapiMati, deathLabel = 'Sapi Mati', onClose, buttonRef, onDownload, downloadLabel, downloading }) => {
+const ActionMenu = ({ row, onEdit, onDelete, onDetail, onOvk, onPotongPaksa, onPotongSapiBiasa, onSapiMati, onOpname, onHistory, deathLabel = 'Sapi Mati', onClose, buttonRef, onDownload, downloadLabel, downloading }) => {
   const menuRef = useRef(null);
   const [menuStyle, setMenuStyle] = useState(null);
 
@@ -86,6 +86,34 @@ const ActionMenu = ({ row, onEdit, onDelete, onDetail, onOvk, onPotongPaksa, onP
         bg: 'bg-blue-100',
         hoverBg: 'group-hover:bg-blue-200',
         text: 'text-blue-600',
+      }
+    ] : []),
+    ...(onOpname ? [
+      {
+        label: 'Hitung Fisik',
+        icon: ClipboardCheck,
+        onClick: () => {
+          onOpname(row);
+          onClose();
+        },
+        className: 'text-emerald-700',
+        bg: 'bg-emerald-100',
+        hoverBg: 'group-hover:bg-emerald-200',
+        text: 'text-emerald-600',
+      }
+    ] : []),
+    ...(onHistory ? [
+      {
+        label: 'Riwayat Opname',
+        icon: History,
+        onClick: () => {
+          onHistory(row);
+          onClose();
+        },
+        className: 'text-sky-700',
+        bg: 'bg-sky-100',
+        hoverBg: 'group-hover:bg-sky-200',
+        text: 'text-sky-600',
       }
     ] : []),
     ...(onEdit ? [
