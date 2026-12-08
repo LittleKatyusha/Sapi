@@ -20,10 +20,16 @@ export default function ReceivableFormModal({ settingId, options, row, onClose, 
   const bankOptions = (options?.bank_accounts ?? []).map((a) => ({ value: a.id, label: `${a.kode_akun} - ${a.nama_akun}` }));
   const officeOptions = (options?.offices ?? []).map((o) => ({ value: o.id, label: o.name }));
   const pihakOptions = options?.pihak_types?.length ? options.pihak_types : PIHAK_FALLBACK;
+  const subjenisOptions = options?.subjenis ?? [
+    { value: 'kas_bon', label: 'Kas Bon / Uang Muka Ditagih' },
+    { value: 'klaim', label: 'Klaim kepada Pihak Ketiga' },
+    { value: 'lainnya', label: 'Piutang Non-Usaha Lainnya' },
+  ];
   const defaultBank = options?.coa_lawan_lain?.id || options?.coa_bank?.id || bankOptions[0]?.value || '';
   const defaultPendapatan = options?.coa_lawan_pendapatan?.id || lawanOptions.find((a) => String(a.label).startsWith('4'))?.value || '';
   const [form, setForm] = useState({
     jenis: row?.jenis || 'lain_lain',
+    subjenis: row?.subjenis || 'lainnya',
     pihak_type: row?.pihak_type || (row?.jenis === 'pendapatan' ? 'customer' : 'other'),
     pihak: row?.pihak || '',
     no_dokumen: row?.no_dokumen || '',
@@ -31,7 +37,7 @@ export default function ReceivableFormModal({ settingId, options, row, onClose, 
     tanggal: row?.tanggal || today(),
     jatuh_tempo: row?.jatuh_tempo || '',
     nilai: row?.nilai ?? '',
-    coa_lawan_id: row?.coa_lawan_id || (row?.jenis === 'pendapatan' ? defaultPendapatan : defaultBank),
+     coa_lawan_id: row?.coa_lawan_id || (row?.jenis === 'pendapatan' ? defaultPendapatan : defaultBank),
     coa_bank_id: row?.coa_bank_id || defaultBank,
     catatan: row?.catatan || '',
   });
@@ -52,7 +58,8 @@ export default function ReceivableFormModal({ settingId, options, row, onClose, 
   const changeJenis = (value) => {
     setForm((prev) => ({
       ...prev,
-      jenis: value,
+       jenis: value,
+       subjenis: value === 'pendapatan' ? null : (prev.subjenis || 'lainnya'),
       pihak_type: value === 'pendapatan' ? 'customer' : (prev.pihak_type === 'customer' ? 'other' : prev.pihak_type),
       coa_lawan_id: value === 'pendapatan' ? defaultPendapatan : defaultBank,
     }));
@@ -77,6 +84,7 @@ export default function ReceivableFormModal({ settingId, options, row, onClose, 
       const payload = {
         setting_id: settingId,
         jenis: form.jenis,
+        subjenis: form.jenis === 'lain_lain' ? form.subjenis : null,
         pihak_type: form.pihak_type || 'other',
         pihak: form.pihak,
         no_dokumen: form.no_dokumen.trim() || null,
@@ -153,6 +161,10 @@ export default function ReceivableFormModal({ settingId, options, row, onClose, 
                   accentColor="blue"
                 />
               </div>
+              {form.jenis === 'lain_lain' && <div>
+                <label className={label}>Subjenis Piutang Lain-lain</label>
+                <SearchableSelect className="w-full" options={subjenisOptions} value={form.subjenis} onChange={(v) => change('subjenis', v)} isClearable={false} accentColor="blue" />
+              </div>}
               <div>
                 <label className={label}>Pihak / Pelanggan</label>
                 <input className={field} value={form.pihak} onChange={(e) => change('pihak', e.target.value)} placeholder="Nama pihak" />
@@ -183,11 +195,11 @@ export default function ReceivableFormModal({ settingId, options, row, onClose, 
               </div>
               <div>
                 <label className={label}>Akun Lawan (Otomatis)</label>
-                <div className={`${field} bg-slate-100 text-slate-700`} title="Akun lawan dikunci sistem">
-                  {lawanTerpilih?.label || 'Otomatis oleh sistem'}
-                </div>
+                {form.jenis === 'lain_lain' && form.subjenis !== 'kas_bon' ? (
+                  <SearchableSelect className="w-full" options={lawanOptions} value={form.coa_lawan_id} onChange={(v) => change('coa_lawan_id', v)} placeholder="Pilih akun lawan" isClearable={false} accentColor="blue" />
+                ) : <div className={`${field} bg-slate-100 text-slate-700`}>{lawanTerpilih?.label || 'Otomatis oleh sistem'}</div>}
                 <p className="mt-1 text-[10px] text-slate-500">
-                  {form.jenis === 'pendapatan' ? 'Dikunci ke akun Pendapatan (4000).' : 'Dikunci ke akun Bank/Kas penerimaan.'}
+                   {form.jenis === 'pendapatan' ? 'Dikunci ke akun Pendapatan (4000).' : form.subjenis === 'kas_bon' ? 'Dikunci ke Kas/Bank karena piutang berasal dari pengeluaran.' : 'Pilih akun lawan yang sesuai bukti transaksi; akun piutang dilarang.'}
                 </p>
               </div>
               <div>
