@@ -34,6 +34,8 @@ describe('IncomeStatementPage', () => {
     cogs: {
       components: [{ id: 201, kode_akun: '5000', nama_akun: 'HPP', amount: 60000000 }],
       total: 60000000,
+      persediaan_awal: 10000000,
+      persediaan_akhir: 8000000,
     },
     gross_profit: 90000000,
     operating_expenses: [
@@ -86,6 +88,8 @@ describe('IncomeStatementPage', () => {
     // Baris akun.
     expect(screen.getByText('Penjualan Sapi')).toBeInTheDocument();
     expect(screen.getByText('HPP')).toBeInTheDocument();
+    expect(screen.getByText('Persediaan Awal RPH')).toBeInTheDocument();
+    expect(screen.getByText('Persediaan Akhir RPH')).toBeInTheDocument();
     expect(screen.getByText('Beban Listrik')).toBeInTheDocument();
 
     // Baris baku bernilai 0 tetap ditampilkan (0 ditulis 0) tanpa tombol Detail.
