@@ -254,7 +254,7 @@ describe('BalanceSheetPage', () => {
         ...mockReport,
         fixed_lines: undefined,
         assets: [
-          { id: 101, kode_akun: '1101', nama_akun: 'Kas Utama', amount: 50000000 },
+          { id: 101, kode_akun: '1010', nama_akun: 'Kas', amount: 50000000 },
           { id: 102, kode_akun: '1210', nama_akun: 'Piutang RPH (HO)', amount: 10000000 },
           { id: 103, kode_akun: '1220', nama_akun: 'Piutang Pedagang (RPH)', amount: 20000000 },
           { id: 104, kode_akun: '1230', nama_akun: 'Piutang Pendapatan', amount: 30000000 },

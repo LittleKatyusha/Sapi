@@ -52,6 +52,7 @@ const accountingService = {
   postReceivable: (id) => httpClient.post(`${BASE_URL}/receivables/${id}/post`),
   payReceivable: (id, data) => httpClient.post(`${BASE_URL}/receivables/${id}/payments`, data),
   voidReceivable: (id, data) => httpClient.post(`${BASE_URL}/receivables/${id}/void`, data),
+  postReceivableEcl: (data) => httpClient.post(`${BASE_URL}/receivables/ecl`, data),
   uploadReceivableDocument: (id, formData) => httpClient.post(`${BASE_URL}/receivables/${id}/document`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   }),

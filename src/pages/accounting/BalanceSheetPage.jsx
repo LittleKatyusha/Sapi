@@ -240,7 +240,7 @@ export default function BalanceSheetPage() {
         const text = `${row.sub_kategori || ''} ${row.nama_akun || ''}`.toLowerCase();
         // Backend sekarang mengirim fixed_label; gunakan itu sebagai sumber utama.
         if (row.fixed_label) return row.fixed_label === label;
-        if (label === 'Kas dan Bank') return /^10/.test(String(row.kode_akun)) || /kas|bank/.test(text);
+        if (label === 'Kas dan Setara Kas') return /^10/.test(String(row.kode_akun)) || /kas|bank|setara/.test(text);
         if (label.includes('Persediaan Hewan')) return /hewan|potong|qurban/.test(text);
         if (label.includes('Persediaan Bahan')) return /feedmil|pakan|bahan|ovk|konsentrat/.test(text);
         if (label === 'Piutang RPH (Intercompany)') return String(row.kode_akun) === '1210';
@@ -357,7 +357,7 @@ export default function BalanceSheetPage() {
                   'Persediaan Hasil Potong (Barang Jadi)',
                   'Persediaan Bahan Baku, Produk Pakan dan OVK',
                   'Perlengkapan Kantor',
-                  'PPN Masukan',
+                  'Pajak Dibayar di Muka',
                   'Sewa Dibayar di Muka',
                   'Asuransi Dibayar di Muka',
                   'Retribusi Dibayar Dimuka',

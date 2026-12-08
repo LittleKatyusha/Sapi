@@ -28,6 +28,8 @@ export default function ReceivablePage() {
   const [search, setSearch] = useState('');
   const [formRow, setFormRow] = useState(undefined);
   const [payRow, setPayRow] = useState(null);
+  const [eclOpen, setEclOpen] = useState(false);
+  const [ecl, setEcl] = useState({ tanggal: new Date().toISOString().slice(0, 10), nilai: '', keterangan: '' });
 
   useEffect(() => {
     (async () => {
@@ -100,6 +102,15 @@ export default function ReceivablePage() {
       setError(e?.response?.data?.message || e.message || 'Gagal membuka dokumen piutang.');
     }
   };
+  const submitEcl = () => action(async () => {
+    const nilai = Number(String(ecl.nilai).replace(/[^0-9.-]/g, ''));
+    if (!nilai || !ecl.keterangan.trim()) throw new Error('Nilai dan dasar penilaian ECL wajib diisi.');
+    await accountingService.postReceivableEcl({
+      setting_id: Number(settingId), tanggal: ecl.tanggal, nilai,
+      keterangan: ecl.keterangan, idempotency_key: `ECL-${settingId}-${ecl.tanggal}-${nilai}`,
+    });
+    setEclOpen(false);
+  }, 'Penyisihan ECL berhasil diposting.');
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden bg-slate-50 p-3 text-slate-900 md:p-4">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -115,7 +126,8 @@ export default function ReceivablePage() {
             {settings.map((s) => <option key={s.id} value={s.id}>{s.nama_perusahaan || s.entitas}</option>)}
           </select>
           <button type="button" onClick={load} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Muat</button>
-          <button type="button" onClick={() => setFormRow(null)} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white"><Plus className="h-4 w-4" /> Tambah Piutang</button>
+           <button type="button" onClick={() => setFormRow(null)} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white"><Plus className="h-4 w-4" /> Tambah Piutang</button>
+           <button type="button" onClick={() => setEclOpen(true)} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">Input ECL</button>
         </div>
       </header>
 
@@ -225,6 +237,18 @@ export default function ReceivablePage() {
            onError={(message) => setNotice({ type: 'error', message })}
            onSaved={async () => { const message = 'Penerimaan piutang berhasil diposting.'; setPayRow(null); setSuccess(message); setNotice({ type: 'success', message }); await refresh(); }}
         />
+      )}
+      {eclOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <form onSubmit={(event) => { event.preventDefault(); submitEcl(); }} className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Input ECL Piutang</h2><button type="button" onClick={() => setEclOpen(false)}><X className="h-5 w-5" /></button></div>
+            <p className="mt-1 text-xs text-slate-500">Nilai positif membentuk penyisihan. Nilai negatif membalik penyisihan. Isi berdasarkan analisis PSAK 71 yang disetujui.</p>
+            <label className="mt-4 block text-sm font-medium">Tanggal<input required type="date" value={ecl.tanggal} onChange={(event) => setEcl({ ...ecl, tanggal: event.target.value })} className="mt-1 w-full rounded-lg border p-2" /></label>
+            <label className="mt-3 block text-sm font-medium">Nilai ECL<input required type="number" step="0.01" value={ecl.nilai} onChange={(event) => setEcl({ ...ecl, nilai: event.target.value })} className="mt-1 w-full rounded-lg border p-2" placeholder="Positif: provisi, negatif: pembalikan" /></label>
+            <label className="mt-3 block text-sm font-medium">Dasar penilaian / keterangan<textarea required value={ecl.keterangan} onChange={(event) => setEcl({ ...ecl, keterangan: event.target.value })} className="mt-1 w-full rounded-lg border p-2" rows={3} placeholder="Contoh: ECL aging piutang per 31-12-2026, disetujui ..." /></label>
+            <div className="mt-4 flex justify-end gap-2"><button type="button" onClick={() => setEclOpen(false)} className="rounded-lg border px-3 py-2 text-sm">Batal</button><button type="submit" className="rounded-lg bg-amber-600 px-3 py-2 text-sm font-semibold text-white">Posting ECL</button></div>
+          </form>
+        </div>
       )}
     </div>
   );
