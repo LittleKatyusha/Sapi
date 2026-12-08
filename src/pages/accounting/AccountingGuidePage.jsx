@@ -33,6 +33,8 @@ const MENU_SHORTCUTS = [
   { name: 'Pengaturan Akunting', path: '/akuntansi/setting', icon: Settings, desc: 'Konfigurasi entitas dan pemetaan akun' },
   { name: 'Periode Akunting', path: '/akuntansi/periode', icon: Calendar, desc: 'Pembukaan dan penutupan buku bulanan' },
   { name: 'Aset Tetap & Investasi', path: '/akuntansi/aset-tetap', icon: Building2, desc: 'Pencatatan aset susut (mobil/mesin) & apresiasi (emas/tanah)' },
+  { name: 'Penilaian NRV Persediaan', path: '/akuntansi/penilaian-nrv', icon: Scale, desc: 'Penilaian nilai realisasi neto persediaan' },
+  { name: 'Piutang & ECL', path: '/akuntansi/piutang', icon: Wallet, desc: 'Penyisihan kerugian kredit ekspektasian' },
 ];
 
 const SECTIONS = [
@@ -43,7 +45,8 @@ const SECTIONS = [
   { id: 'ledger', label: '4. Buku Besar & Neraca Saldo' },
   { id: 'reports', label: '5. Laporan Keuangan' },
   { id: 'setup', label: '6. Pengaturan & Periode' },
-  { id: 'faq', label: '7. FAQ & Solusi' },
+  { id: 'nrv-ecl', label: '7. NRV & ECL' },
+  { id: 'faq', label: '8. FAQ & Solusi' },
 ];
 
 export default function AccountingGuidePage() {
@@ -505,6 +508,33 @@ export default function AccountingGuidePage() {
               </ol>
             </div>
           </div>
+        </section>
+      )}
+
+      {isVisible('nrv-ecl') && (
+        <section className="space-y-5 rounded-xl border border-amber-200 bg-white p-5 md:p-6 shadow-sm">
+          <div className="flex items-center gap-2 border-b border-amber-100 pb-3">
+            <div className="rounded-lg bg-amber-100 p-1.5 text-amber-800"><Scale className="h-5 w-5" /></div>
+            <div><h2 className="text-lg font-bold text-gray-900">7. Panduan NRV & ECL</h2><p className="text-xs text-gray-500">Penilaian persediaan PSAK 14 dan kerugian kredit piutang PSAK 71.</p></div>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <article className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+              <h3 className="font-bold">NRV Persediaan</h3>
+              <p className="mt-2">NRV adalah estimasi harga jual normal dikurangi biaya penyelesaian dan biaya penjualan.</p>
+              <pre className="mt-3 overflow-x-auto rounded bg-white p-3 text-xs">NRV = harga jual estimasian - biaya penyelesaian - biaya penjualan{`\n`}Nilai persediaan = terendah(biaya, NRV)</pre>
+              <ol className="mt-3 list-decimal space-y-1 pl-5"><li>Buka <b>Akuntansi → Penilaian NRV Persediaan</b>.</li><li>Pilih entitas, kelompok, tanggal, dan item.</li><li>Isi harga jual, biaya penyelesaian, biaya penjualan, serta dasar bukti.</li><li>Simpan draft; reviewer memeriksa bukti dan snapshot biaya.</li><li>Klik <b>Setujui & Posting</b>. Jurnal hanya terbentuk jika NRV di bawah biaya.</li></ol>
+              <div className="mt-3 rounded bg-white p-3 text-xs"><b>Penurunan:</b><br />Dr Beban Penurunan Nilai Persediaan<br />Cr Persediaan terkait</div>
+              <p className="mt-3 text-xs">Penilaian NRV wajib setiap akhir periode. Jika NRV tidak lebih rendah dari biaya, tetap simpan penilaian dan bukti, tanpa jurnal.</p>
+            </article>
+            <article className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950">
+              <h3 className="font-bold">ECL Piutang</h3>
+              <p className="mt-2">ECL adalah estimasi kerugian kredit ekspektasian atas piutang berdasarkan aging, histori pembayaran, kondisi debitur, dan informasi forward-looking.</p>
+              <ol className="mt-3 list-decimal space-y-1 pl-5"><li>Buka <b>Akuntansi → Piutang</b>.</li><li>Pastikan invoice, pihak, jatuh tempo, pembayaran, dan aging sudah benar.</li><li>Klik <b>Input ECL</b>.</li><li>Isi tanggal, nilai penyisihan, dan dasar analisis/approval finance.</li><li>Nilai positif membentuk penyisihan; nilai negatif membalik penyisihan.</li></ol>
+              <div className="mt-3 rounded bg-white p-3 text-xs"><b>Pembentukan:</b><br />Dr Beban Kerugian Kredit Ekspektasian `6350`<br />Cr Penyisihan Kerugian Piutang `1250`<br /><br /><b>Pembalikan:</b><br />Dr `1250`<br />Cr `6350`</div>
+              <p className="mt-3 text-xs">Jangan mengisi ECL tanpa dasar. Nilai nol tetap perlu keterangan bahwa penilaian sudah dilakukan dan tidak material.</p>
+            </article>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700"><b>Kontrol wajib:</b> periode harus OPEN; bukti penilaian disimpan; draft direview; posted journal immutable; koreksi melalui reversal; saldo Neraca harus ditie-out dengan kartu stok/aging.</div>
         </section>
       )}
 

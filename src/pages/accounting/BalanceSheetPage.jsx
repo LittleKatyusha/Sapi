@@ -352,7 +352,7 @@ export default function BalanceSheetPage() {
              <div className="space-y-5">
               {[
                 ['Aktiva Lancar', fixedLines('assets', [
-                  'Kas dan Bank',
+                  'Kas dan Setara Kas',
                   'Persediaan Hewan Potong & Qurban',
                   'Persediaan Hasil Potong (Barang Jadi)',
                   'Persediaan Bahan Baku, Produk Pakan dan OVK',

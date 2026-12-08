@@ -124,7 +124,7 @@ describe('BalanceSheetPage', () => {
       expect(screen.getAllByText('50.000.000').length).toBeGreaterThan(0);
     });
 
-    expect(screen.getByText('Kas dan Bank')).toBeInTheDocument();
+    expect(screen.getByText('Kas dan Setara Kas')).toBeInTheDocument();
     expect(screen.getByText('Utang Usaha')).toBeInTheDocument();
     expect(screen.getByText('Neraca seimbang')).toBeInTheDocument();
 
@@ -192,7 +192,7 @@ describe('BalanceSheetPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tampilkan/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('Kas dan Bank')).toBeInTheDocument();
+      expect(screen.getByText('Kas dan Setara Kas')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Detail' })[0]);
@@ -202,7 +202,7 @@ describe('BalanceSheetPage', () => {
     });
 
     expect(accountingService.getBalanceSheetDetail).toHaveBeenCalledWith(
-      expect.objectContaining({ setting_id: 1, coa_id: 101 })
+      expect.objectContaining({ setting_id: 1, coa_id: 201 })
     );
     expect(screen.getByText('Total Per Pihak')).toBeInTheDocument();
     expect(screen.getByText('SALES/HO/202609/00001')).toBeInTheDocument();

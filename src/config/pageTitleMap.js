@@ -173,6 +173,7 @@ export const pageTitleMap = {
   '/akuntansi/opname-aset': 'Opname Aset Tetap',
   '/akuntansi/opname-perlengkapan': 'Opname Perlengkapan',
   '/akuntansi/kartu-stok-perlengkapan': 'Kartu Stok Perlengkapan',
+  '/akuntansi/penilaian-nrv': 'Penilaian NRV Persediaan',
   '/akuntansi/rekonsiliasi-perlengkapan': 'Rekonsiliasi Perlengkapan',
   '/akuntansi/panduan': 'Petunjuk Penggunaan Akuntansi',
   '/akuntansi/petunjuk': 'Petunjuk Penggunaan Akuntansi',

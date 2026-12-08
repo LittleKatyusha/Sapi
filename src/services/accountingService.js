@@ -148,6 +148,10 @@ const accountingService = {
   getSuppliesReconciliation: (params) => httpClient.get(`${BASE_URL}/supplies/reconciliation`, { params }),
   getSuppliesDisclosure: (params) => httpClient.get(`${BASE_URL}/supplies/disclosure`, { params }),
   writeDownSuppliesItem: (id, data) => httpClient.post(`${BASE_URL}/supplies/items/${id}/write-down`, data),
+  getInventoryNrvItems: (params) => httpClient.get(`${BASE_URL}/inventory-nrv/items`, { params }),
+  getInventoryNrvAssessments: (params) => httpClient.get(`${BASE_URL}/inventory-nrv/assessments`, { params }),
+  saveInventoryNrvAssessment: (data) => httpClient.post(`${BASE_URL}/inventory-nrv/assessments`, data),
+  approveInventoryNrvAssessment: (id) => httpClient.post(`${BASE_URL}/inventory-nrv/assessments/${id}/approve`),
   getAssetReconciliation: (params) => httpClient.get(`${BASE_URL}/assets/reconciliation`, { params }),
 
   // P2 — Tax Rules
