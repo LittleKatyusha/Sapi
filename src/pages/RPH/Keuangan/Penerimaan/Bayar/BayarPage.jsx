@@ -10,6 +10,7 @@ import PenjualanKulitService from '../../../../../services/penjualanKulitService
 import { useNotification } from '../../../../../components/shared/Notification';
 import SearchableSelect from '../../../../../components/shared/SearchableSelect';
 import DataTable from 'react-data-table-component';
+import HttpClient from '../../../../../services/httpClient';
 
 const METODE_OPTIONS = [
   { value: 'tunai', label: 'Tunai' },
@@ -59,6 +60,7 @@ const BayarPage = () => {
   const isKarkas = jenis === 'karkas';
   const isKulit = jenis === 'kulit';
   const isDetailOnly = mode === 'detail';
+  const isAdvance = searchParams.get('type') === 'customer_advance';
 
   const [penjualan, setPenjualan] = useState(null);
   const [history, setHistory] = useState([]);
@@ -73,6 +75,7 @@ const BayarPage = () => {
   const [pageError, setPageError] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [fileError, setFileError] = useState('');
+  const [advanceForm, setAdvanceForm] = useState({ customer_name: '', amount: '', received_at: new Date().toISOString().slice(0, 10), reference: '', notes: '' });
 
   const loadHistory = async () => {
     setPageError(null);
@@ -96,13 +99,14 @@ const BayarPage = () => {
   };
 
   useEffect(() => {
-    if (pid) loadHistory();
+    if (pid && !isAdvance) loadHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pid, isBoning, isKarkas, isKulit]);
+  }, [pid, isAdvance, isBoning, isKarkas, isKulit]);
 
   const grandTotal = (penjualan?.total_harga || 0) + (penjualan?.biaya_kirim || 0) + (penjualan?.biaya_potong || 0);
   const sisa = penjualan?.sisa_pembayaran || 0;
   const pageTitle = useMemo(() => {
+    if (isAdvance) return 'Uang Muka Pelanggan';
     if (isBoning) {
       return isDetailOnly ? 'Detail Penerimaan Boning' : 'Pembayaran Penerimaan Boning';
     }
@@ -113,7 +117,7 @@ const BayarPage = () => {
       return isDetailOnly ? 'Detail Penerimaan Kulit' : 'Pembayaran Penerimaan Kulit';
     }
     return 'Pembayaran / Pelunasan';
-  }, [isBoning, isKarkas, isKulit, isDetailOnly]);
+  }, [isAdvance, isBoning, isKarkas, isKulit, isDetailOnly]);
 
   const handleNominalChange = (e) => {
     const raw = e.target.value.replace(/[^0-9]/g, '');
@@ -151,6 +155,26 @@ const BayarPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {};
+    if (isAdvance) {
+      const amount = parseNumber(advanceForm.amount);
+      if (!advanceForm.customer_name.trim()) newErrors.customer_name = 'Nama pelanggan wajib diisi';
+      if (amount <= 0) newErrors.nominal = 'Nominal harus lebih besar dari nol';
+      if (!metode) newErrors.metode = 'Pilih metode pembayaran';
+      if (Object.keys(newErrors).length) { setFormErrors(newErrors); return; }
+      setSubmitLoading(true);
+      try {
+        await HttpClient.post('/api/rph/payment/customer-advances', {
+          office_id: penjualan?.id_rph || penjualan?.id_office,
+          customer_name: advanceForm.customer_name.trim(), amount,
+          received_at: advanceForm.received_at, payment_method: metode,
+          reference: advanceForm.reference || undefined, notes: advanceForm.notes || undefined,
+        });
+        showSuccess('Uang muka pelanggan berhasil dicatat');
+        setAdvanceForm((current) => ({ ...current, customer_name: '', amount: '', reference: '', notes: '' }));
+      } catch (exception) { showError(exception?.response?.data?.message || exception?.message || 'Gagal mencatat uang muka'); }
+      finally { setSubmitLoading(false); }
+      return;
+    }
     const nominalValue = parseNumber(nominal);
     const diskonValue = useDiskon ? parseNumber(nominalDiskon) : 0;
 
@@ -215,6 +239,22 @@ const BayarPage = () => {
       showError(result.message || 'Gagal mencatat pembayaran');
     }
   };
+
+  if (isAdvance) {
+    return <div className="min-h-screen bg-slate-50 p-4 sm:p-6"><div className="mx-auto max-w-xl space-y-5">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-sm text-slate-600"><ArrowLeft className="h-4 w-4" /> Kembali</button>
+      <div className="rounded-xl border bg-white p-5 shadow-sm"><h1 className="text-xl font-bold text-gray-800">Uang Muka Pelanggan</h1><p className="mt-1 text-xs text-slate-500">Penerimaan sebelum invoice. Dicatat sebagai COA 2170, bukan pelunasan piutang.</p>
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <label className="block text-sm font-medium">Nama pelanggan/pedagang<input required value={advanceForm.customer_name} onChange={(e) => setAdvanceForm({ ...advanceForm, customer_name: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5" /></label>
+          <label className="block text-sm font-medium">Tanggal penerimaan<input required type="date" value={advanceForm.received_at} onChange={(e) => setAdvanceForm({ ...advanceForm, received_at: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5" /></label>
+          <label className="block text-sm font-medium">Nominal<input required inputMode="numeric" value={advanceForm.amount} onChange={(e) => setAdvanceForm({ ...advanceForm, amount: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5" placeholder="Rp" /></label>
+          <label className="block text-sm font-medium">Metode pembayaran<select required value={metode} onChange={(e) => setMetode(e.target.value)} className="mt-1 w-full rounded-lg border p-2.5"><option value="">Pilih metode</option>{METODE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+          <label className="block text-sm font-medium">Referensi transfer<input value={advanceForm.reference} onChange={(e) => setAdvanceForm({ ...advanceForm, reference: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5" /></label>
+          <label className="block text-sm font-medium">Catatan<textarea value={advanceForm.notes} onChange={(e) => setAdvanceForm({ ...advanceForm, notes: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5" rows={3} /></label>
+          <button disabled={submitLoading} className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-white disabled:opacity-50">{submitLoading ? 'Menyimpan...' : 'Simpan Uang Muka'}</button>
+        </form>
+      </div></div></div>;
+  }
 
   const historyColumns = [
     { name: 'No.', width: '50px', center: true, cell: (_, idx) => <span className="text-xs text-gray-400">{idx + 1}</span> },

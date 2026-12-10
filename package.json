@@ -26,7 +26,8 @@
     "build": "react-scripts build",
     "build:dev": "REACT_APP_ENV=development react-scripts build",
     "build:prod": "REACT_APP_ENV=production react-scripts build",
-    "test": "react-scripts test",
+    "test": "react-scripts test --watchAll=false",
+    "test:watch": "react-scripts test --watchAll",
     "eject": "react-scripts eject",
     "serve:prod": "serve -s build -l 3000"
   },
