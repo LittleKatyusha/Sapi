@@ -33,3 +33,10 @@ docker-compose.yaml
 .roo/mcp.json
 ternasys
 .impeccable.md
+
+# Playwright
+playwright-report/
+test-results/
+e2e/.auth/
+flow-result.json
+accounting-result.json

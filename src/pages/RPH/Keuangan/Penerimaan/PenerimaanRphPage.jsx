@@ -622,9 +622,9 @@ const PenerimaanRphPage = () => {
               title="Tutup"
             >
               <X className="w-4 h-4" />
-            </button>
-          </div>
-          <button type="button" onClick={() => navigate('/rph/keuangan/penerimaan/bayar?type=customer_advance')} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">Terima Uang Muka</button>
+             </button>
+             <button type="button" onClick={() => navigate('/rph/keuangan/penerimaan/bayar?type=customer_advance')} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">Terima Uang Muka</button>
+           </div>
         )}
 
         {/* Summary Cards - always visible */}

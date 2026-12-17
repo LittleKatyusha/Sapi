@@ -585,6 +585,7 @@ function AppSecure() {
               {/* RPH Keuangan Routes */}
               <Route path="/rph/keuangan/penerimaan" element={<PenerimaanRphPage />} />
               <Route path="/rph/keuangan/penerimaan/bayar/:pid" element={<BayarPage />} />
+              <Route path="/rph/keuangan/penerimaan/bayar" element={<BayarPage />} />
               <Route path="/rph/keuangan/pengeluaran" element={<PengeluaranRphPage />} />
               <Route path="/rph/keuangan/pengeluaran/bayar/:pid" element={<BayarPengeluaranPage />} />
 

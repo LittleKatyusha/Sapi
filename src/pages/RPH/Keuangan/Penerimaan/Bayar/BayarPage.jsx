@@ -163,8 +163,13 @@ const BayarPage = () => {
       if (Object.keys(newErrors).length) { setFormErrors(newErrors); return; }
       setSubmitLoading(true);
       try {
+        const storedUser = JSON.parse(localStorage.getItem('user') || 'null');
+        const officeId = penjualan?.id_rph || penjualan?.id_office || Number(searchParams.get('office_id')) || JSON.parse(sessionStorage.getItem('inventoryOffice') || 'null')?.id || storedUser?.id_office;
+        const offices = officeId ? null : await HttpClient.get('/api/auth/inventory-offices', { cache: false });
+        const resolvedOfficeId = officeId || offices?.data?.[0]?.id;
+        if (!resolvedOfficeId) throw new Error('Pilih RPH sebelum mencatat uang muka.');
         await HttpClient.post('/api/rph/payment/customer-advances', {
-          office_id: penjualan?.id_rph || penjualan?.id_office,
+          office_id: resolvedOfficeId,
           customer_name: advanceForm.customer_name.trim(), amount,
           received_at: advanceForm.received_at, payment_method: metode,
           reference: advanceForm.reference || undefined, notes: advanceForm.notes || undefined,

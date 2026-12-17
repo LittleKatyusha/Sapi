@@ -28,6 +28,11 @@
     "build:prod": "REACT_APP_ENV=production react-scripts build",
     "test": "react-scripts test --watchAll=false",
     "test:watch": "react-scripts test --watchAll",
+    "e2e": "playwright test",
+    "e2e:headed": "playwright test --headed",
+    "e2e:ui": "playwright test --ui",
+    "e2e:server": "set E2E_START_SERVER=true&& playwright test",
+    "e2e:server:headed": "set E2E_START_SERVER=true&& playwright test --headed",
     "eject": "react-scripts eject",
     "serve:prod": "serve -s build -l 3000"
   },
@@ -50,6 +55,7 @@
     ]
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tanstack/react-query-devtools": "^5.91.1",
     "autoprefixer": "^10.4.19",
     "postcss": "^8.4.38",
