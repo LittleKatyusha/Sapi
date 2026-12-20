@@ -6,41 +6,18 @@ test.beforeEach(async () => {
 
 test.setTimeout(120_000);
 
-test.beforeEach(async ({ page }) => {
-  if (!test.info().title.includes('customer advance')) return;
-
-  await page.goto('/akuntansi/neraca');
-  const getJson = (url) => page.evaluate(async (target) => {
-    const response = await fetch(`http://localhost:8000${target}`, { credentials: 'include' });
-    return { ok: response.ok, body: await response.json() };
-  }, url);
-  const settingsResponse = await getJson('/api/accounting/settings');
-  expect(settingsResponse.ok).toBeTruthy();
-  const settingsBody = settingsResponse.body;
-  const settings = Array.isArray(settingsBody.data) ? settingsBody.data : [settingsBody.data].filter(Boolean);
-  // Match the setting selected by the RPH endpoint's fallback behavior.
-  const setting = settings.find((row) => row.entitas === 'RPH' && !row.entitas_id);
-  expect(setting?.id).toBeTruthy();
-
-  const coaResponse = await getJson('/api/accounting/coa');
-  expect(coaResponse.ok).toBeTruthy();
-  const coaBody = coaResponse.body;
-  const account = (coaBody.data || []).find((row) => String(row.kode_akun) === '2170');
-  expect(account?.id).toBeTruthy();
-
-  const mappingResponse = await page.evaluate(async (data) => {
-    const response = await fetch('http://localhost:8000/api/accounting/mappings', {
-      method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-    });
-    return { ok: response.ok, body: await response.text() };
-  }, { setting_id: setting.id, kode_mapping: 'CUSTOMER_ADVANCE', coa_id: account.id, is_active: true });
-  expect(mappingResponse.ok, mappingResponse.body).toBeTruthy();
-});
-
 test('customer advance creates 2170 journal through FE', async ({ page }) => {
   await page.goto('/rph/keuangan/penerimaan/bayar?type=customer_advance&office_id=1');
   await expect(page).not.toHaveURL(/\/login$/);
   await expect(page.getByLabel('Nama pelanggan/pedagang')).toBeVisible({ timeout: 90_000 });
+
+  const mappingCheck = await page.evaluate(async () => {
+    const response = await fetch('http://localhost:8000/api/accounting/mappings?setting_id=1', { credentials: 'include' });
+    const body = await response.json();
+    const mapping = body.data?.mappings?.find((row) => row.kode_mapping === 'CUSTOMER_ADVANCE');
+    return { ok: response.ok, code: mapping?.coa?.kode_akun, active: mapping?.is_active };
+  });
+  expect(mappingCheck).toEqual({ ok: true, code: '2170', active: true });
 
   const journalResponse = page.waitForResponse((response) => response.url().includes('/customer-advances') && response.request().method() === 'POST', { timeout: 60_000 });
   await page.getByLabel('Nama pelanggan/pedagang').fill(`E2E Customer ${Date.now()}`);
@@ -54,6 +31,14 @@ test('customer advance creates 2170 journal through FE', async ({ page }) => {
   expect(body.data).toBeTruthy();
   expect(Number(body.data.amount)).toBe(3000000);
   expect(body.data.journal_id).toBeTruthy();
+  const journal = await page.evaluate(async (journalId) => {
+    const response = await fetch('http://localhost:8000/api/accounting/journals?setting_id=1&status=posted&tipe_jurnal=CUSTOMER_ADVANCE_RECEIPT', { credentials: 'include' });
+    const payload = await response.json();
+    return { ok: response.ok, row: (payload.data || []).find((item) => Number(item.id) === Number(journalId)) };
+  }, body.data.journal_id);
+  expect(journal.ok).toBeTruthy();
+  expect(Number(journal.row?.total_debit)).toBe(Number(journal.row?.total_credit));
+  expect(journal.row?.details.map((line) => String(line.coa?.kode_akun))).toEqual(expect.arrayContaining(['1020', '2170']));
   await expect(page.getByText('Uang muka pelanggan berhasil dicatat')).toBeVisible();
 });
 

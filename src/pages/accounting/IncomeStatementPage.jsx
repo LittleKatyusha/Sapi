@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Printer, Download, FileSpreadsheet, Eye, LockKeyhole } from 'lucide-react';
+import { Printer, Download, FileSpreadsheet, Eye } from 'lucide-react';
 import accountingService from '../../services/accountingService';
 import downloadPdf from '../../utils/downloadPdf';
 import SearchableSelect from '../../components/shared/SearchableSelect';
@@ -34,10 +34,6 @@ export default function IncomeStatementPage() {
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
   const [selectedAccountForDetail, setSelectedAccountForDetail] = useState(null);
-  const [periodEnd, setPeriodEnd] = useState({ period: today.slice(0, 7), opening: '', purchases: '', closing: '' });
-  const [periodEndMessage, setPeriodEndMessage] = useState('');
-  const [periodEndError, setPeriodEndError] = useState('');
-  const [periodEndLoading, setPeriodEndLoading] = useState(false);
 
   // Opsi entitas untuk SearchableSelect (template selectbox aplikasi).
   const settingOptions = useMemo(() => {
@@ -85,20 +81,6 @@ export default function IncomeStatementPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handlePeriodEnd = async (event) => {
-    event.preventDefault();
-    if (!settingId || settingId === 'all') return setPeriodEndError('Pilih satu entitas untuk period-end.');
-    const values = ['opening', 'purchases', 'closing'].map((key) => Number(periodEnd[key] || 0));
-    if (values.some((value) => value < 0)) return setPeriodEndError('Nilai persediaan tidak boleh negatif.');
-    try {
-      setPeriodEndLoading(true); setPeriodEndError(''); setPeriodEndMessage('');
-      await accountingService.postInventoryPeriodEnd({ setting_id: Number(settingId), period: periodEnd.period, opening: values[0], purchases: values[1], closing: values[2] });
-      setPeriodEndMessage('Jurnal period-end berhasil diposting.');
-      await loadReport();
-    } catch (e) { setPeriodEndError(e?.response?.data?.message || e.message || 'Period-end gagal diposting.'); }
-    finally { setPeriodEndLoading(false); }
   };
 
   const handlePrintPdf = async () => {
@@ -253,18 +235,6 @@ export default function IncomeStatementPage() {
       </header>
 
       {error && <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-
-      <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
-        <div className="flex items-center gap-2"><LockKeyhole className="h-4 w-4 text-amber-700" /><h2 className="font-semibold text-amber-900">Posting Period-End Persediaan</h2></div>
-        <p className="mt-1 text-xs text-amber-800">Khusus entitas metode periodik. Pastikan nilai berasal dari opname yang disetujui dan pembelian bersih.</p>
-        {periodEndError && <p role="alert" className="mt-2 text-sm text-red-700">{periodEndError}</p>}
-        {periodEndMessage && <p role="status" className="mt-2 text-sm text-green-700">{periodEndMessage}</p>}
-        <form onSubmit={handlePeriodEnd} className="mt-3 grid gap-3 md:grid-cols-5 md:items-end">
-          <label className="text-sm text-amber-950">Periode<input required type="month" value={periodEnd.period} onChange={(e) => setPeriodEnd({ ...periodEnd, period: e.target.value })} className="mt-1 w-full rounded-lg border p-2" /></label>
-          {['opening', 'purchases', 'closing'].map((key) => <label key={key} className="text-sm capitalize text-amber-950">{key === 'opening' ? 'Persediaan Awal' : key === 'purchases' ? 'Pembelian Bersih' : 'Persediaan Akhir'}<input required min="0" step="0.01" type="number" value={periodEnd[key]} onChange={(e) => setPeriodEnd({ ...periodEnd, [key]: e.target.value })} className="mt-1 w-full rounded-lg border p-2" /></label>)}
-          <button type="submit" disabled={periodEndLoading || !settingId || settingId === 'all'} className="inline-flex items-center justify-center gap-1 rounded-lg bg-amber-700 px-3 py-2 font-medium text-white disabled:opacity-50"><LockKeyhole className="h-4 w-4" />{periodEndLoading ? 'Posting...' : 'Posting Period-End'}</button>
-        </form>
-      </section>
 
       <section className="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:grid-cols-4 md:items-end md:p-6">
         <div>

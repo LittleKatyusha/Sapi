@@ -83,13 +83,13 @@ const accountingService = {
   getIncomeStatement: (params) => httpClient.get(`${BASE_URL}/reports/income-statement`, { params }),
   getIncomeStatementDetail: (params) => httpClient.get(`${BASE_URL}/reports/income-statement/detail`, { params }),
   postInventoryPeriodEnd: (data) => httpClient.post(`${BASE_URL}/inventory/period-end`, data),
+  getInventoryReconciliation: (params) => httpClient.get(`${BASE_URL}/reports/inventory-reconciliation`, { params }),
   getBalanceSheet: (params) => httpClient.get(`${BASE_URL}/reports/balance-sheet`, { params }),
   getBalanceSheetDetail: (params) => httpClient.get(`${BASE_URL}/reports/balance-sheet/detail`, { params }),
   getCashFlow: (params) => httpClient.get(`${BASE_URL}/reports/cash-flow`, { params }),
   getEquityStatement: (params) => httpClient.get(`${BASE_URL}/reports/equity-statement`, { params }),
   createSuppliesAdjustment: (data) => httpClient.post(`${BASE_URL}/journals/supplies-adjustment`, data),
   getCoaBalance: (id, params) => httpClient.get(`${BASE_URL}/coa/${id}/balance`, { params }),
-  getInventoryReconciliation: (params) => httpClient.get(`${BASE_URL}/reports/inventory-reconciliation`, { params }),
   getBankReconciliation: (params) => httpClient.get(`${BASE_URL}/reports/bank-reconciliation`, { params }),
 
   exportCoa: (params = {}, format = 'pdf') =>
