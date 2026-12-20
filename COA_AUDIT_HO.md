@@ -38,7 +38,9 @@ Cakupan: controller API `ternasys/app/Http/Controllers/Api/HO`, jurnal perpetual
 | Stok Feedmil/OVK | Query saldo operasional dan status opname | Opname terpisah | Cabang non-HO membaca/menghitung seluruh stok tanpa filter office; dampak bergantung route access |
 | Eartag | CRUD tautan eartag ke detail pembelian | Tidak membuat jurnal langsung | Temuan: operasi/list tidak memeriksa ownership office; duplicate assignment race tanpa row lock/unique constraint yang terlihat |
 
-## Temuan
+## Temuan Audit Awal (Historis)
+
+Bagian ini merekam kondisi sebelum perbaikan. Jangan baca sebagai status terkini bila bertentangan dengan `Status Perbaikan 2026-12-20`. Temuan yang belum selesai secara eksplisit tercantum di butir “Masih perlu ditangani” pada bagian status perbaikan.
 
 ### Tinggi: Retur pembelian tidak mengurangi persediaan
 
@@ -218,10 +220,50 @@ Migration lokal 20/12 hanya mengubah setting dan mapping transaksi baru; jurnal 
 
 Test tersedia: `tests/Feature/PembelianAccountingIntegrationTest.php`, `PenjualanDokaSapiAccountingIntegrationTest.php`, `AccountingIntegrationTest.php`, `PersediaanAccountingIntegrationTest.php`, `AnimalExpenseCoaCertificationTest.php`, `AccountingCycleRegressionTest.php`, `tests/Unit/OpnameServiceTest.php`, `tests/Feature/Konsentrat/{FullFlowTest,CancelFlowTest}.php`, dan `ExternalPenjualanKonsentratTest.php`. Tidak ditemukan tes office-scope opname/eartag, payment-detail/bulk status, approval biaya retry, atau seluruh controller CRUD/cancel. PHPUnit tidak dijalankan: executable tidak tersedia; `php artisan test` hanya mengembalikan wrapper.
 
-## Urutan Tindak Lanjut
+## Tindak Lanjut Awal (Historis)
 
 1. Perbaiki `postPurchaseReturn` agar memakai akun persediaan sumber pada perpetual.
 2. Ubah retur penjualan agar membawa `persediaan_mapping` asal.
 3. Tambahkan test Feature controller HO untuk pembelian/retur, OVK dua entitas, resep FIFO, opname, edit, dan cancel.
 4. Rekonsiliasi mapping HO 1110 vs 5000 dan dampak jurnal historis; mapping baru tidak mengubah jurnal lama.
 5. Tambahkan guard service period-end agar menolak setting perpetual.
+
+## Status Terkini Setelah Perbaikan 2026-12-20
+
+Dokumen ini mencakup perubahan dari beberapa sesi. Baris Git “36 modified + 4 untracked” terakhir mencakup semua perubahan setelah push sebelumnya; jumlah file berbeda dari 36 karena angka awal berasal dari status sebelum perubahan PSAK/report tests.
+
+- Pembelian ternak, kulit, bahan pembantu, dan beban biaya: update menggunakan idempotency suffix berbasis hitungan reversal; detail PID dibatasi ke header terkait; jurnal disinkronkan setelah detail berubah.
+- Retur pembelian pada perpetual: service menerima HPP untuk debit HPP dan kredit persediaan; metode periodik tidak mem-post komponen perpetual tersebut. Belum ditemukan controller HO yang memanggil service retur ini; integrasi caller dan nominal HPP tetap terbuka.
+- Feedmil/OVK: detail dibatasi parent; validasi OVK 422; pembatalan melindungi payment detail; jurnal/stock update disinkronkan. OVK header+detail diposting sekali dari outer update; detail-only delete/update reverse lalu repost dengan suffix dari reversal count.
+- Penjualan ternak/OVK/konsentrat dan resep: lock transaksi ditambahkan pada approval/cancel dan pemulihan stok; sebagian race serta office fallback ditangani.
+- Payment: parent totals/status/settlement date dihitung ulang; penerimaan mengunci parent dan rollback pada nominal berlebih; approval kas/bank dibuat idempoten.
+- Opname/eartag: office scope diperketat; jurnal wajib tersedia untuk adjustment; cancel ditolak bila batch sudah dipakai; tag tidak dilepas jika masih ada pemasangan lain. Global role 404 tetap by-design; feed/OVK stock read role lain dibatasi.
+- Masih perlu ditangani: validasi mapping COA dan historical journal backfill. Office global (role 404) tetap bypass-by-design; role lain kini dibatasi pada read stok Feedmil/OVK. Eartag master tidak mempunyai kolom ownership office, jadi delete hanya mengunci assignment dan mengecek relasi lain.
+- `reverseEvent()` kini strict untuk call bertipe; mismatch mengembalikan null dan tidak membalik event lain. Call tanpa tipe mempertahankan fallback legacy. Regression test typed/legacy: 3 passed, 11 assertions.
+- Validasi costing terakhir: suite alignment HO/accounting/laporan **82 passed, 645 assertions**, mencakup freight kapitalisasi, HPP sapi utuh/Doka berbasis biaya beli, payment, mapping, dan opname. Test mapping Beban Lain-lain tambahan **1 passed/6 assertions**, memverifikasi akun 7900 pada baris operating expense Laba Rugi. Full Feature+Unit setelah costing: **290 passed, 244 failed (1.943 assertions)**; kegagalan fixture/migration lintas modul (permission schema, timezone migration, pedagang, duplicate tables), bukan suite fokus HO. Qurban belum punya test khusus; karkas/boning belum punya alokasi hasil potong; OVK detail repost belum punya test khusus.
+
+## Verifikasi Laporan & Mapping Runtime
+
+Pemeriksaan read-only DB lokal, 2026-12-20:
+
+- Semua 8 `sys_acc_settings` bernilai `perpetual`; seluruh mapping yang dipakai di laporan (1110-1160, 5000) menunjuk COA aktif dan posting; tidak ada mapping utama yang hilang per setting.
+- Laba Rugi menampilkan komponen HPP (`5000`, `6110`, `6111`, `6112`) karena seluruhnya mempunyai/menghasilkan GL; tidak mengubah rumus ke periodik saat method perpetual.
+- Neraca menyajikan akun stok menurut COA aktual. HO menampilkan 1110 dan 1130; RPH Depok menampilkan 1110, 1140, 1160; RPH lain menampilkan akun yang punya GL; Feedmill menampilkan 1110/1120/1130/1160.
+- Saldo akun stok yang saat ini ada di GL (agregat semua setting, debit dikurangi kredit): 1110 Rp27.209.862.124,35; 1120 Rp2.251.013.396,30; 1130 Rp51.240.977,00; 1140 minus Rp1.096.903,21; 1160 Rp698.065.747,77. Bukan rekonsiliasi nilai fisik.
+- Mapping `PEMBELIAN_RETUR` setiap entitas belum semuanya selaras: setting Feedmill saat ini menunjuk 1110, bukan 1120. Tidak ada HO controller ditemukan memanggil `postPurchaseReturn`; jangan ubah mapping atau backfill hanya berdasarkan pola laporan tanpa bukti transaksi retur.
+- Neraca setting HO menampilkan Persediaan Hewan Potong & Qurban (1110) Rp14.058.727.500 dan kelompok bahan Rp51.628.639. RPH Depok menampilkan 1110 Rp13.150.734.624,35, 1140 minus Rp1.096.903,21, 1160 Rp325.840.930. Saldo negatif 1140 perlu rekonsiliasi GL sumber, bukan menyembunyikan akun.
+
+## Batas PSAK & Model Biaya
+
+- Prinsip yang dipakai untuk pengujian: persediaan diakui sebagai aset sebesar biaya yang memenuhi kriteria biaya persediaan; biaya tersebut diakui sebagai beban/HPP saat persediaan terjual/dipakai, dengan nilai tercatat tetap di Neraca sampai itu terjadi. Write-down/kehilangan diakui saat terjadi dan terverifikasi. Penentuan kepatuhan formal PSAK tetap memerlukan penelaahan akuntan berwenang.
+- Perpetual konsisten dengan tujuan ini hanya jika semua pembelian persediaan masuk akun aset yang sesuai, biaya langsung yang dapat diatribusikan dikapitalisasi sesuai kebijakan, dan pelepasan/pemakaian memindahkan nilai tercatat ke HPP/beban.
+- Biaya pembelian ternak: implementasi kini mem-post DPP 20.000.000 + inbound truck 500.000 ke 1110; `biaya_lain` generik 200.000 tetap expense 6200; Cr hutang Rp20.700.000. Neraca mengakui 1110 sebesar Rp20,5 juta; truck tidak masuk beban 6210. Pembelian integration test 5 passed/37 assertions.
+- HPP ternak: UI mengonfirmasi `harga × berat` = biaya beli, `hpp` = harga jual bermarkup. Penjualan sapi utuh/Doka/Qurban sebelumnya menjumlah `hpp`; controller sapi utuh dan Doka telah dikoreksi ke `harga × berat`, regression lulus 2 test/16 assertions. Qurban dikoreksi tetapi belum punya test khusus. Karkas/boning tetap memerlukan alokasi biaya hasil potong.
+- Transfer HO→RPH harus membentuk nilai tercatat pada setting RPH sebelum pelepasan RPH mengkredit persediaan. Jika posting pembelian/transfer sisi RPH tidak terjadi, HPP RPH dapat mengkredit saldo persediaan yang belum pernah didebit di RPH.
+- Ongkos `OVK` HO→RPH mengubah nilai jual header, sementara HPP tetap nilai biaya batch. Itu benar bila diskon/tambahan murni komersial; tidak benar bila komponen merupakan ongkos yang seharusnya jadi biaya persediaan.
+- Laba Rugi mengelompokkan akun pendapatan 4000/4130/4140/4150 sebagai penjualan, 5000/6110/6111/6112 sebagai HPP, dan akun beban lainnya sesuai tipe/nama template. Neraca mengelompokkan COA bertipe Aset seperti 1110-1160 sebagai persediaan.
+- Mapping `BEBAN_LAIN_LAIN` ditambahkan ke default HO pada COA `7900` bertipe Beban; `BebanLainLainMappingTest` menyuntik mutasi GL dan memastikan baris 7900 tampil di operating expenses Laba Rugi (1 test/6 assertions).
+- `PERSEDIAAN_KONSENTRAT` mengarah ke COA `1160` bertipe Aset, jadi tampil di Neraca. Pelepasan konsentrat harus mendebit HPP/Beban (umumnya 5000), bukan mendebit persediaan; akun 1160 hanya dikredit sebagai nilai tercatat keluar.
+- Guard utama yang masih harus dibuktikan transaksi demi transaksi: feedmil, OVK, konsentrat dan hewan harus mengkredit COA aset yang sama dengan akun Neraca; debit HPP harus mencatat biaya terlepas (bukan harga jual). Retur harus membalik biaya persediaan/HPP, bukan sekadar mencatat akun kontra-pembelian tanpa mengurangi aset.
+- Karena tidak ada controller HO yang memanggil `postPurchaseReturn`, retur pembelian belum end-to-end terpasang. Mapping COA yang tampil di laporan tidak membuktikan adanya alur retur.
+- Jangan mengubah mapping hanya agar nama akun terlihat di laporan. Baris laporan mengikuti tipe COA dan GL; pemetaan transaksi harus ditentukan oleh substansi barang dan metode biaya, lalu diuji dengan jurnal aktual.
