@@ -128,14 +128,6 @@ const AddEditBahanPembantuRphPage = lazy(() => import('./pages/RPH/BahanPembantu
 const AddEditBiayaRphPage = lazy(() => import('./pages/RPH/BahanPembantuRph/AddEditBiayaRphPage'));
 const BahanPembantuRphDetailPage = lazy(() => import('./pages/RPH/BahanPembantuRph/BahanPembantuRphDetailPage'));
 
-// RPH Persediaan OVK Page - Lazy loaded
-const PersediaanOvkPage = lazy(() => import('./pages/RPH/Persediaan/PersediaanOvk/PersediaanOvkPage'));
-const BeriMakanSapiPage = lazy(() => import('./pages/RPH/Persediaan/PersediaanOvk/BeriMakanSapiPage'));
-const RiwayatPemberianPakanPage = lazy(() => import('./pages/RPH/Persediaan/PersediaanOvk/RiwayatPemberianPakanPage'));
-
-// RPH Persediaan Pakan Page - Lazy loaded
-const PersediaanPakanPage = lazy(() => import('./pages/RPH/Persediaan/PersediaanPakan/PersediaanPakanPage'));
-
 // RPH Master Kandang Page - Lazy loaded
 const KandangPage = lazy(() => import('./pages/RPH/Master/Kandang/KandangPage'));
 
@@ -521,26 +513,6 @@ function AppSecure() {
               <Route path="/rph/pemberian-ovk-sapi" element={<PemberianOvkSapiPage />} />
               <Route path="/rph/pemberian-ovk-sapi/add" element={<AddEditPemberianOvkSapiPage />} />
               <Route path="/rph/pemberian-ovk-sapi/edit/:pid" element={<AddEditPemberianOvkSapiPage />} />
-              
-              {/* RPH Persediaan OVK Route */}
-              <Route path="/rph/persediaan-ovk" element={
-                <Suspense fallback={<LoadingSpinner />}>
-                  <PersediaanOvkPage />
-                </Suspense>
-              } />
-              <Route path="/rph/persediaan-ovk/beri-makan/:pid" element={
-                <Suspense fallback={<LoadingSpinner />}>
-                  <BeriMakanSapiPage />
-                </Suspense>
-              } />
-              <Route path="/rph/persediaan-ovk/riwayat-pemberian/:pid" element={
-                <Suspense fallback={<LoadingSpinner />}>
-                  <RiwayatPemberianPakanPage />
-                </Suspense>
-              } />
-
-              {/* RPH Persediaan Pakan Route */}
-              <Route path="/rph/persediaan-pakan" element={<PersediaanPakanPage />} />
 
               {/* RPH Master Kandang Route */}
               <Route path="/rph/kandang" element={
