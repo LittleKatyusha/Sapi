@@ -20,10 +20,12 @@ import {
   Building2,
   Sparkles,
   Wallet,
+  Landmark,
 } from 'lucide-react';
 
 const MENU_SHORTCUTS = [
   { name: 'Chart of Accounts (COA)', path: '/akuntansi/coa', icon: Layers, desc: 'Master daftar rekening dan struktur akun' },
+  { name: 'Saldo Awal', path: '/akuntansi/saldo-awal', icon: Landmark, desc: 'Input saldo awal per akun dan posting jurnal OPENING' },
   { name: 'Jurnal Umum', path: '/akuntansi/jurnal', icon: FileText, desc: 'Pencatatan dan posting jurnal memorial/operasional' },
   { name: 'Buku Besar', path: '/akuntansi/buku-besar', icon: BookOpen, desc: 'Kartu mutasi detail per akun dan saldo berjalan' },
   { name: 'Neraca Saldo', path: '/akuntansi/neraca-saldo', icon: Scale, desc: 'Pengecekan keseimbangan debit dan kredit' },

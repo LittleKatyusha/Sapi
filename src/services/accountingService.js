@@ -14,6 +14,12 @@ const accountingService = {
   postClosingEntries: (id, data = {}) => httpClient.post(`${BASE_URL}/periods/${id}/closing-entries`, data),
   reopenPeriod: (id, data) => httpClient.post(`${BASE_URL}/periods/${id}/reopen`, data),
 
+  // P1-02 Saldo Awal
+  getOpeningBalance: (params = {}) => httpClient.get(`${BASE_URL}/opening-balance`, { params, cache: false }),
+  saveOpeningBalance: (data) => httpClient.post(`${BASE_URL}/opening-balance`, data),
+  postOpeningBalance: (data) => httpClient.post(`${BASE_URL}/opening-balance/post`, data),
+  resetOpeningBalance: (data) => httpClient.post(`${BASE_URL}/opening-balance/reset`, data),
+
   getCoa: (params = {}) => httpClient.get(`${BASE_URL}/coa`, { params }),
   getCoaTree: () => httpClient.get(`${BASE_URL}/coa/tree`),
   createCoa: (data) => httpClient.post(`${BASE_URL}/coa`, data),

@@ -86,6 +86,7 @@ export const MENU_URL_MAPPING = {
   'akuntansi/pinjaman': '/akuntansi/pinjaman',
   'akuntansi/piutang': '/akuntansi/piutang',
   'akuntansi/arus-kas': '/akuntansi/arus-kas',
+  'akuntansi/saldo-awal': '/akuntansi/saldo-awal',
   'akuntansi/panduan': '/akuntansi/panduan',
   'akuntansi/petunjuk': '/akuntansi/panduan',
 

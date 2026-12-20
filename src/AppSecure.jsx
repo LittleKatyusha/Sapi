@@ -33,6 +33,7 @@ const BalanceSheetPage = lazy(() => import('./pages/accounting/BalanceSheetPage'
 const CashFlowPage = lazy(() => import('./pages/accounting/CashFlowPage'));
 const AccountingSettingPage = lazy(() => import('./pages/accounting/SettingPage'));
 const PeriodPage = lazy(() => import('./pages/accounting/PeriodPage'));
+const OpeningBalancePage = lazy(() => import('./pages/accounting/OpeningBalancePage'));
 const AccountingGuidePage = lazy(() => import('./pages/accounting/AccountingGuidePage'));
 const FixedAssetPage = lazy(() => import('./pages/accounting/FixedAssetPage'));
 const AssetOpnamePage = lazy(() => import('./pages/accounting/AssetOpnamePage'));
@@ -410,6 +411,7 @@ function AppSecure() {
               <Route path="/akuntansi/pengaturan" element={<AccountingSettingPage />} />
               <Route path="/akuntansi/setting" element={<AccountingSettingPage />} />
               <Route path="/akuntansi/periode" element={<PeriodPage />} />
+              <Route path="/akuntansi/saldo-awal" element={<OpeningBalancePage />} />
               <Route path="/akuntansi/aset-tetap" element={<FixedAssetPage />} />
               <Route path="/akuntansi/opname-aset" element={<AssetOpnamePage />} />
               <Route path="/akuntansi/opname-perlengkapan" element={<SuppliesOpnamePage />} />

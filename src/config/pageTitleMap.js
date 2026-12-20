@@ -165,6 +165,7 @@ export const pageTitleMap = {
   '/akuntansi/pengaturan': 'Pengaturan Akunting',
   '/akuntansi/setting': 'Pengaturan Akunting',
   '/akuntansi/periode': 'Periode Akunting',
+  '/akuntansi/saldo-awal': 'Saldo Awal',
   '/akuntansi/aset-tetap': 'Aset Tetap & Investasi',
   '/akuntansi/pinjaman': 'Pinjaman & Cerukan Bank',
   '/akuntansi/piutang': 'Piutang',
