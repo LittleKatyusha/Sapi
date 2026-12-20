@@ -86,6 +86,7 @@ const createEmptyDetail = () => ({
   id_jenis_potong: 1,
   id_item_potong: null,
   berat: '',
+  estimasi_harga_jual_per_kg: '',
   is_locked_boning: false,
 });
 
@@ -149,6 +150,7 @@ const PotongSapiBiasaModal = ({
             id_jenis_potong: Number(detail.id_jenis_potong) || 1,
             id_item_potong: Number(detail.id_item_potong) || null,
             berat: String(detail.berat ?? ''),
+            estimasi_harga_jual_per_kg: detail.estimasi_harga_jual_per_kg != null ? String(detail.estimasi_harga_jual_per_kg) : '',
             is_locked_boning: Number(detail.id_jenis_potong) === 1,
           }))
           : [createEmptyDetail()]
@@ -284,6 +286,12 @@ const PotongSapiBiasaModal = ({
         setNotification({ type: 'error', message: `Detail #${i + 1}: Berat wajib diisi dengan angka lebih dari 0.` });
         return;
       }
+
+      const estimatedPrice = Number(String(detail.estimasi_harga_jual_per_kg).replace(',', '.'));
+      if (!detail.estimasi_harga_jual_per_kg || Number.isNaN(estimatedPrice) || estimatedPrice <= 0) {
+        setNotification({ type: 'error', message: `Detail #${i + 1}: Estimasi harga jual titik pisah per kg wajib diisi.` });
+        return;
+      }
     }
 
     const duplicateItemIndex = details.findIndex((detail, index) => (
@@ -331,6 +339,7 @@ const PotongSapiBiasaModal = ({
         id_jenis_potong: Number(detail.id_jenis_potong),
         id_item_potong: Number(detail.id_item_potong),
         berat: Number(String(detail.berat).replace(',', '.')),
+        estimasi_harga_jual_per_kg: Number(String(detail.estimasi_harga_jual_per_kg).replace(',', '.')),
       })),
     };
 
@@ -542,6 +551,20 @@ const PotongSapiBiasaModal = ({
                                 required
                               />
                             </div>
+                          </Field>
+
+                          <Field label="Estimasi Harga Jual Titik Pisah (Rp/KG)" required helperText="Digunakan untuk membagi biaya sapi ke tiap hasil potong; bukan harga transaksi penjualan.">
+                            <input
+                              aria-label={`Estimasi Harga Jual Titik Pisah Detail ${index + 1}`}
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              value={detail.estimasi_harga_jual_per_kg}
+                              onChange={(e) => handleDetailChange(index, 'estimasi_harga_jual_per_kg', e.target.value)}
+                              required
+                              disabled={isSubmitting}
+                              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+                            />
                           </Field>
                         </div>
                       </div>
