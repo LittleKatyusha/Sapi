@@ -13,6 +13,7 @@ const emptyForm = {
   parent_id: '',
   is_active: true,
   is_posting: true,
+  has_history: false,
 };
 
 const TIPE_AKUN = ['Aset', 'Kewajiban', 'Modal', 'Pendapatan', 'Beban'];
@@ -195,8 +196,9 @@ export default function CoaPage() {
     try {
       setSaving(true);
       setError('');
+      const { has_history: _hasHistory, ...editableForm } = form;
       const payload = {
-        ...form,
+        ...editableForm,
         parent_id: form.parent_id ? Number(form.parent_id) : null,
       };
       if (editingId) {
@@ -225,10 +227,14 @@ export default function CoaPage() {
       parent_id: account.parent_id || '',
       is_active: account.is_active,
       is_posting: account.is_posting,
+      has_history: Boolean(account.has_history),
     });
   };
 
   const cancelEdit = () => { setEditingId(null); setForm(emptyForm); };
+
+  // Akun yang sudah dipakai jurnal/GL: kode, tipe, dan saldo normal dikunci.
+  const historyLocked = Boolean(editingId && form.has_history);
 
   // Tab status akun: akun nonaktif disembunyikan dari tampilan utama.
   const activeAccounts = accounts.filter((a) => a.is_active);
@@ -302,10 +308,24 @@ export default function CoaPage() {
 
       <form onSubmit={submit} className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
         <h2 className="text-lg font-semibold text-gray-800">{editingId ? 'Edit Akun' : 'Tambah Akun'}</h2>
+        {historyLocked && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            Akun ini sudah dipakai pada jurnal/buku besar. <b>Kode akun, tipe, dan saldo normal dikunci</b>
+            {' '}agar histori tidak berubah. Untuk koreksi, buat akun baru lalu gunakan
+            {' '}<b>Reklasifikasi Histori COA</b>.
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <label className="text-sm text-gray-700">
             Kode Akun
-            <input required value={form.kode_akun} onChange={(e) => setForm({ ...form, kode_akun: e.target.value })} className="mt-1 w-full rounded-lg border p-2" placeholder="1010" />
+            <input
+              required
+              value={form.kode_akun}
+              onChange={(e) => setForm({ ...form, kode_akun: e.target.value })}
+              disabled={historyLocked}
+              className="mt-1 w-full rounded-lg border p-2 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
+              placeholder="1010"
+            />
           </label>
           <label className="text-sm text-gray-700">
             Nama Akun
@@ -320,6 +340,7 @@ export default function CoaPage() {
               placeholder="Pilih tipe akun"
               isClearable={false}
               isSearchable={false}
+              isDisabled={historyLocked}
               accentColor="blue"
               className="mt-1"
             />
@@ -333,6 +354,7 @@ export default function CoaPage() {
               placeholder="Pilih saldo normal"
               isClearable={false}
               isSearchable={false}
+              isDisabled={historyLocked}
               accentColor="blue"
               className="mt-1"
             />

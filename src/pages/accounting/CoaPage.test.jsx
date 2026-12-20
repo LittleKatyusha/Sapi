@@ -101,6 +101,29 @@ describe('CoaPage', () => {
     expect(screen.queryByText('Kas Operasional')).not.toBeInTheDocument();
   });
 
+  it('mengunci kode, tipe, dan saldo normal untuk akun berhistori', async () => {
+    accountingService.getCoa.mockResolvedValue({
+      data: mockAccounts.map((account) => (
+        account.id === 2 ? { ...account, has_history: true } : account
+      )),
+    });
+
+    render(<CoaPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Kas Operasional')).toBeInTheDocument();
+    });
+
+    const editButtons = screen.getAllByRole('button', { name: 'Edit' });
+    fireEvent.click(editButtons[1]);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Akun ini sudah dipakai pada jurnal\/buku besar/i)).toBeInTheDocument();
+    });
+
+    expect(screen.getByLabelText('Kode Akun')).toBeDisabled();
+  });
+
   it('triggers PDF print when Cetak PDF is clicked', async () => {
     render(<CoaPage />);
 
