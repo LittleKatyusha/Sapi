@@ -200,12 +200,7 @@ export default function BalanceSheetPage() {
       const byLabel = new Map(labels.map((label) => [label, { label, rows: [], amount: 0 }]));
       serverLines.forEach((line) => {
         const rows = line.rows ?? [];
-        const normalizedLabel = rows.some((row) => String(row.kode_akun) === '6250')
-          ? 'Perlengkapan Kantor'
-          : line.label === 'Piutang Dagang' && rows.some((row) => String(row.kode_akun) === '1210')
-            ? 'Piutang RPH (Intercompany)'
-            : line.label;
-        const merged = byLabel.get(normalizedLabel);
+        const merged = byLabel.get(line.label);
         if (!merged) return;
         merged.rows.push(...rows);
         merged.amount += Number(line.amount || 0);
@@ -243,6 +238,7 @@ export default function BalanceSheetPage() {
         // Backend sekarang mengirim fixed_label; gunakan itu sebagai sumber utama.
         if (row.fixed_label) return row.fixed_label === label;
         if (label === 'Kas dan Setara Kas') return /^10/.test(String(row.kode_akun)) || /kas|bank|setara/.test(text);
+        if (label.includes('Persediaan Hasil Potong')) return String(row.kode_akun) === '1140';
         if (label.includes('Persediaan Hewan')) return /hewan|potong|qurban/.test(text);
         if (label.includes('Persediaan Bahan')) return /feedmil|pakan|bahan|ovk|konsentrat/.test(text);
         if (label === 'Piutang RPH (Intercompany)') return String(row.kode_akun) === '1210';
@@ -251,10 +247,11 @@ export default function BalanceSheetPage() {
         if (label === 'Piutang Lain-lain') return String(row.kode_akun) === '1240';
         if (label === 'Piutang Usaha Lainnya') {
           const kode = String(row.kode_akun || '');
-          return /^12/.test(kode) && !['1210', '1220', '1230', '1240'].includes(kode);
+          return /^12/.test(kode) && !['1210', '1220', '1230', '1240', '1250'].includes(kode);
         }
+        if (label === 'Penyisihan Kerugian Piutang') return String(row.kode_akun) === '1250';
         if (label === 'Perlengkapan Kantor') return String(row.kode_akun) === '1180';
-        if (label === 'PPN Masukan') return String(row.kode_akun) === '1170';
+        if (label === 'Pajak Dibayar di Muka' || label === 'PPN Masukan') return String(row.kode_akun) === '1170';
         if (label === 'Sewa Dibayar di Muka') return String(row.kode_akun) === '1190';
         if (label === 'Asuransi Dibayar di Muka') return String(row.kode_akun) === '1191';
         if (label === 'Retribusi Dibayar Dimuka') return String(row.kode_akun) === '1192';
@@ -368,6 +365,7 @@ export default function BalanceSheetPage() {
                   'Piutang Pendapatan',
                   'Piutang Lain-lain',
                   'Piutang Usaha Lainnya',
+                  'Penyisihan Kerugian Piutang',
                   'Aset Lainnya',
                 ])],
                 ['Aktiva Tetap', fixedLines('assets', [
