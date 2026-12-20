@@ -202,7 +202,9 @@ export default function BalanceSheetPage() {
         const rows = line.rows ?? [];
         const normalizedLabel = rows.some((row) => String(row.kode_akun) === '6250')
           ? 'Perlengkapan Kantor'
-          : line.label;
+          : line.label === 'Piutang Dagang' && rows.some((row) => String(row.kode_akun) === '1210')
+            ? 'Piutang RPH (Intercompany)'
+            : line.label;
         const merged = byLabel.get(normalizedLabel);
         if (!merged) return;
         merged.rows.push(...rows);

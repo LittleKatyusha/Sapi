@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { test: setup, expect } = require('@playwright/test');
 
-const statePath = path.join(__dirname, '.auth', 'user.json');
+const statePath = process.env.E2E_AUTH_STATE_PATH || path.join(__dirname, '.auth', 'user.json');
 
 setup('authenticate against staging', async ({ page }) => {
   setup.skip(!process.env.E2E_EMAIL || !process.env.E2E_PASSWORD, 'Set E2E_EMAIL and E2E_PASSWORD for authenticated E2E.');

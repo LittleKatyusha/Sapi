@@ -17,7 +17,9 @@ test.beforeEach(async ({ page }) => {
   const settingsResponse = await getJson('/api/accounting/settings');
   expect(settingsResponse.ok).toBeTruthy();
   const settingsBody = settingsResponse.body;
-  const setting = Array.isArray(settingsBody.data) ? settingsBody.data[0] : settingsBody.data;
+  const settings = Array.isArray(settingsBody.data) ? settingsBody.data : [settingsBody.data].filter(Boolean);
+  // Match the setting selected by the RPH endpoint's fallback behavior.
+  const setting = settings.find((row) => row.entitas === 'RPH' && !row.entitas_id);
   expect(setting?.id).toBeTruthy();
 
   const coaResponse = await getJson('/api/accounting/coa');
@@ -36,11 +38,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('customer advance creates 2170 journal through FE', async ({ page }) => {
-  page.on('console', (message) => console.log('browser', message.type(), message.text()));
-  page.on('requestfailed', (request) => console.log('request failed', request.url(), request.failure()?.errorText));
-  page.on('response', async (response) => {
-    if (response.url().includes('customer-advances')) console.log('advance response', response.status(), response.url());
-  });
   await page.goto('/rph/keuangan/penerimaan/bayar?type=customer_advance&office_id=1');
   await expect(page).not.toHaveURL(/\/login$/);
   await expect(page.getByLabel('Nama pelanggan/pedagang')).toBeVisible({ timeout: 90_000 });
@@ -52,8 +49,7 @@ test('customer advance creates 2170 journal through FE', async ({ page }) => {
   await page.getByRole('button', { name: 'Simpan Uang Muka' }).click();
 
   const response = await journalResponse;
-  if (!response.ok()) console.log('customer advance response', response.status(), await response.text());
-  expect(response.ok()).toBeTruthy();
+  expect(response.ok(), `Customer advance request failed with ${response.status()}`).toBeTruthy();
   const body = await response.json();
   expect(body.data).toBeTruthy();
   expect(Number(body.data.amount)).toBe(3000000);

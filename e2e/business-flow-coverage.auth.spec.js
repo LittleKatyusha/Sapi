@@ -30,12 +30,17 @@ for (const [route, content] of routes) {
   });
 }
 
-test('accounting read models expose unique COA rows and balanced totals', async ({ page }) => {
+test('accounting read models expose unique COA rows and balanced totals', async ({ page, request }) => {
   test.skip(process.env.E2E_ACCOUNTING_API !== 'true', 'Set E2E_ACCOUNTING_API=true to enable live accounting API assertions.');
-  const getJson = (url) => page.evaluate(async (target) => {
-    const response = await fetch(target, { credentials: 'include' });
-    return { ok: response.ok, body: await response.json() };
-  }, url);
+  await page.goto('/akuntansi/neraca');
+  const token = await page.evaluate(() => localStorage.getItem('token') || localStorage.getItem('authToken') || localStorage.getItem('secureAuthToken'));
+  const apiBase = process.env.E2E_API_BASE_URL || 'http://localhost:8000';
+  const getJson = async (url) => {
+    const response = await request.get(new URL(url, apiBase).toString(), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    return { ok: response.ok(), body: await response.json() };
+  };
   const coa = await getJson('/api/accounting/coa');
   expect(coa.ok).toBeTruthy();
   const coaBody = coa.body;
@@ -53,11 +58,9 @@ test('accounting read models expose unique COA rows and balanced totals', async 
 
   const trialBalance = await getJson(`/api/accounting/reports/trial-balance?setting_id=${settingId}`);
   expect(trialBalance.ok).toBeTruthy();
-  const balanceBody = trialBalance.body;
-  const totals = balanceBody.data?.totals || balanceBody.totals || {};
-  if (totals.debit !== undefined && totals.credit !== undefined) {
-    expect(Number(totals.debit)).toBe(Number(totals.credit));
-  }
+  const report = trialBalance.body.data || trialBalance.body;
+  expect(Number(report.total_debit)).toBe(Number(report.total_credit));
+  expect(report.is_balanced).toBe(true);
 });
 
 test('accounting reports render after HO, RPH, and pedagang navigation', async ({ page }) => {

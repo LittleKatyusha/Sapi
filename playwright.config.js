@@ -1,5 +1,6 @@
 const { defineConfig } = require('@playwright/test');
 const path = require('path');
+const authStatePath = process.env.E2E_AUTH_STATE_PATH || path.join(__dirname, 'e2e/.auth/user.json');
 
 module.exports = defineConfig({
   testDir: './e2e',
@@ -25,7 +26,7 @@ module.exports = defineConfig({
       testMatch: /.*\.auth\.spec\.js/,
       testIgnore: /.*\.mutation\.auth\.spec\.js/,
       dependencies: ['auth-setup'],
-      use: { storageState: path.join(__dirname, 'e2e/.auth/user.json') },
+      use: { storageState: authStatePath },
     },
     {
       name: 'mutations',

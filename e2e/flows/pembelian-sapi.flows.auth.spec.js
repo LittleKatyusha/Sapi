@@ -6,27 +6,12 @@ test.describe('Use case Pembelian Sapi → Utang → Pembayaran', () => {
     test.skip(process.env.E2E_MUTATIONS !== 'true', 'Set E2E_MUTATIONS=true on disposable staging data.');
   });
 
-  test('posts purchase to Persediaan Hewan, PPN Masukan, and Utang Supplier', async ({ page }) => {
+  test('purchase menu posts a balanced journal to COA 5000 and 2110', async ({ page }) => {
     const nota = `E2E-SAPI-${Date.now()}`;
-    const journalResponses = [];
-    page.on('response', async (response) => {
-      if (/auth\/me|inventory-offices/.test(response.url())) {
-        console.log('E2E inventory scope', response.status(), response.url(), await response.text().catch(() => ''));
-      }
-    });
-    page.on('console', (message) => console.log('E2E browser', message.type(), message.text()));
-    page.on('pageerror', (error) => console.log('E2E pageerror', error.message));
-    page.on('response', async (response) => {
-      if (response.request().method() === 'POST') {
-        console.log('E2E POST', response.status(), response.url());
-        journalResponses.push({ url: response.url(), status: response.status(), body: await response.text().catch(() => '') });
-      }
-    });
-
-    await page.goto('/ho/pembelian/add');
-    console.log('STEP open');
-    console.log('URL', page.url(), 'TITLE', await page.title(), 'BODY', (await page.locator('body').innerText()).slice(0, 1000));
+    await page.goto('/ho/pembelian');
     await expect(page).not.toHaveURL(/\/login$/);
+    await page.getByRole('button', { name: /Tambah Pembelian/ }).first().click();
+    await expect(page).toHaveURL(/\/ho\/pembelian\/add$/);
     await expect(page.locator('input').first()).toBeVisible({ timeout: 30_000 });
     await page.screenshot({ path: 'test-results/purchase-start.png', fullPage: true });
 
@@ -43,32 +28,55 @@ test.describe('Use case Pembelian Sapi → Utang → Pembayaran', () => {
     const office = page.locator('label').filter({ hasText: /^Office/ }).locator('..').locator('input').first();
     await expect(office).toBeVisible({ timeout: 60_000 });
     await office.click();
-    console.log('STEP office');
     await page.locator('[role="option"]').first().click();
     await choose('Pilih Tipe Pembelian');
-    console.log('STEP type');
     await choose('Pilih Supplier');
-    console.log('STEP supplier');
+    await choose('Pilih Farm');
+    await choose('Pilih Tipe Pembayaran');
+    await choose('Pilih syarat pembelian');
     await page.locator('input[placeholder="Masukkan nomor nota"]').fill(nota);
+    await page.getByPlaceholder('Masukkan nama supir').fill('E2E Driver');
+    await page.getByPlaceholder('B1234XX').fill('B E2E 2026');
 
     await page.getByRole('button', { name: /Tambah Detail/i }).click();
-    console.log('STEP detail');
     await page.locator('.react-select__control').last().click();
     await page.locator('[role="option"]').first().click();
-    await page.getByPlaceholder('Input supplier').last().fill('E2E-EARTAG-SUPPLIER');
+    await page.getByPlaceholder('Input supplier').last().fill(`E2E-EARTAG-${Date.now()}`);
     await page.locator('.react-select__control').nth(-2).click();
     await page.locator('[role="option"]').first().click();
-    await page.getByPlaceholder('0').last().fill('400');
-    await page.locator('input[type="number"]').last().fill('0');
+    const purchaseTable = page.locator('.rdt_Table');
+    const headers = await purchaseTable.locator('.rdt_TableCol').allTextContents();
+    const detailRow = purchaseTable.locator('.rdt_TableRow').filter({ has: page.getByPlaceholder('Input supplier').last() }).last();
+    const setColumn = async (name, value) => {
+      const index = headers.findIndex((header) => header.includes(name));
+      expect(index, `Missing purchase column: ${name}`).toBeGreaterThanOrEqual(0);
+      await detailRow.locator('.rdt_TableCell').nth(index).locator('input').fill(value);
+    };
+    await setColumn('Berat (kg)', '400');
+    await setColumn('Harga (Rp Per Kilo)', '50000');
     await page.getByRole('button', { name: /Simpan item/i }).last().click();
-    console.log('STEP detail saved');
+    const savedPurchase = page.waitForResponse((response) => response.url().includes('/api/ho/pembelian/store') && response.request().method() === 'POST');
     await page.getByRole('button', { name: /^Simpan Pembelian$/i }).last().click();
-    console.log('STEP header saved');
+    const purchaseResponse = await savedPurchase;
+    expect(purchaseResponse.ok(), `Purchase store returned ${purchaseResponse.status()}: ${await purchaseResponse.text()}`).toBeTruthy();
+    const purchase = (await purchaseResponse.json()).data?.header;
+    expect(purchase?.id).toBeTruthy();
 
-    await expect.poll(() => journalResponses.length, { timeout: 30_000 }).toBeGreaterThan(0);
-    const failed = journalResponses.filter((entry) => entry.status >= 400);
-    expect(failed, JSON.stringify(failed)).toHaveLength(0);
-    expect(journalResponses.length).toBeGreaterThan(0);
+    const journalResult = await page.evaluate(async (purchaseId) => {
+      const settingsResponse = await fetch('http://localhost:8000/api/accounting/settings', { credentials: 'include' });
+      const settingsBody = await settingsResponse.json();
+      const setting = (settingsBody.data || []).find((row) => row.entitas === 'HO' && !row.entitas_id);
+      const journalResponse = await fetch(`http://localhost:8000/api/accounting/journals?setting_id=${setting.id}&status=posted&tipe_jurnal=PURCHASE`, { credentials: 'include' });
+      const journalBody = await journalResponse.json();
+      const journal = (journalBody.data || []).find((row) => Number(row.ref_id) === Number(purchaseId) && row.ref_table === 'tr_pembelian_ho');
+      return { settingOk: settingsResponse.ok, journalsOk: journalResponse.ok, journal };
+    }, purchase.id);
+    expect(journalResult.settingOk && journalResult.journalsOk).toBeTruthy();
+    expect(journalResult.journal, 'Purchase has no posted accounting journal').toBeTruthy();
+    expect(Number(journalResult.journal.total_debit)).toBeCloseTo(Number(journalResult.journal.total_credit), 2);
+    const postedCodes = journalResult.journal.details.map((line) => String(line.coa?.kode_akun));
+    expect(postedCodes).toContain('5000');
+    expect(postedCodes).toContain('2110');
 
     await page.goto('/report/ho/hutang-vendor');
     await expect(page.locator('body')).toContainText(/Utang|Hutang|Supplier/i);

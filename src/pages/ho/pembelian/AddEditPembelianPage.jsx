@@ -1357,6 +1357,7 @@ const AddEditPembelianPage = () => {
             
         }
         if (!headerData.tglMasuk) errors.push('Tanggal masuk harus diisi');
+        if (!headerData.idFarm) errors.push('Farm harus dipilih');
         if (!headerData.namaSupir) errors.push('Nama supir harus diisi');
         if (!headerData.platNomor) errors.push('Plat nomor harus diisi');
         // biayaTruck and biayaLain are optional, no validation needed
@@ -1931,7 +1932,7 @@ const AddEditPembelianPage = () => {
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
                                         <Building2 className="w-4 h-4 inline mr-1" />
-                                        Farm
+                                        Farm *
                                     </label>
                                     <SearchableSelect
                                         value={headerData.idFarm}
