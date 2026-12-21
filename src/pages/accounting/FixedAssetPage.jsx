@@ -286,16 +286,22 @@ export default function FixedAssetPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-100">
+            <table className="w-full text-sm text-left border-collapse">
+              <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-100 sticky top-0 z-10">
                 <tr>
-                  <th className="p-3">Aset</th>
-                  <th className="p-3">Kategori</th>
-                  <th className="p-3 text-right">Harga Beli</th>
-                  <th className="p-3 text-right">Penyusutan</th>
-                  <th className="p-3 text-right">Nilai Buku</th>
-                  <th className="p-3 text-center">Status</th>
-                  <th className="p-3 text-center">Aksi</th>
+                  <th className="p-2.5 text-left">Aset</th>
+                  <th className="p-2.5 text-left">Kategori</th>
+                  <th className="p-2.5 text-left">Kode Inventaris</th>
+                  <th className="p-2.5 text-left">Lokasi</th>
+                  <th className="p-2.5 text-left">Penanggung Jawab</th>
+                  <th className="p-2.5 text-center">Kondisi</th>
+                  <th className="p-2.5 text-center">Jml</th>
+                  <th className="p-2.5 text-left">Tipe Valuasi</th>
+                  <th className="p-2.5 text-right">Harga Beli</th>
+                  <th className="p-2.5 text-right">Akum. Susut</th>
+                  <th className="p-2.5 text-right">Nilai Buku</th>
+                  <th className="p-2.5 text-center">Status</th>
+                  <th className="p-2.5 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -310,8 +316,8 @@ export default function FixedAssetPage() {
                   );
 
                   return (
-                    <tr key={a.id} className="hover:bg-gray-50/60 transition">
-                      <td className="p-3">
+                    <tr key={a.id} className="hover:bg-gray-50/60 transition border-b border-gray-25 last:border-0">
+                      <td className="p-2.5">
                         <div className="font-medium text-gray-900">{a.nama_aset}</div>
                         <div className="text-xs text-gray-500 flex items-center gap-1.5">
                           <span className="font-mono">{a.kode_aset}</span>
@@ -322,27 +328,55 @@ export default function FixedAssetPage() {
                           )}
                         </div>
                       </td>
-                      <td className="p-3 capitalize text-gray-600">{a.kategori || 'Lainnya'}</td>
-                      <td className="p-3 text-right font-medium text-gray-700">{fmt(a.harga_perolehan)}</td>
-                      <td className="p-3 text-right text-gray-500">
+                      <td className="p-2.5 capitalize text-gray-600">{a.kategori || 'Lainnya'}</td>
+                      <td className="p-2.5 text-xs font-mono text-gray-500">{a.kode_inventaris || '-'}</td>
+                      <td className="p-2.5 text-xs text-gray-600">{a.lokasi || '-'}</td>
+                      <td className="p-2.5 text-xs text-gray-600">{a.penanggung_jawab || '-'}</td>
+                      <td className="p-2.5 text-center text-xs capitalize">{a.kondisi ? String(a.kondisi).replace('_', ' ') : '-'}</td>
+                      <td className="p-2.5 text-center text-xs">{a.jumlah ?? 1}</td>
+                      <td className="p-2.5">
+                        {isSusut && (
+                          a.umur_bulan && Number(a.umur_bulan) > 0 ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200">
+                              Susut ({a.umur_bulan} bln)
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                              ⚠️ Belum Diatur
+                            </span>
+                          )
+                        )}
+                        {isNaik && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
+                            Naik
+                          </span>
+                        )}
+                        {a.tipe_valuasi === 'tetap' && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
+                            Tetap
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-2.5 text-right font-medium text-gray-700">{fmt(a.harga_perolehan)}</td>
+                      <td className="p-2.5 text-right text-gray-500">
                         {isSusut ? fmt(a.akumulasi_depresiasi) : '-'}
                       </td>
-                      <td className="p-3 text-right font-semibold text-gray-900">
+                      <td className="p-2.5 text-right font-semibold text-gray-900">
                         {fmt(currentVal)}
                       </td>
-                      <td className="p-3 text-center">
+                      <td className="p-2.5 text-center">
                         <span className={`px-2 py-0.5 text-xs font-medium rounded ${STATUS_CLASS[a.status] || 'bg-gray-100 text-gray-700'}`}>
                           {STATUS_LABEL[a.status] || a.status}
                         </span>
                       </td>
-                      <td className="p-3 text-center">
+                      <td className="p-2.5 text-center">
                         {a.status === 'disposed' ? (
                           <span className="text-xs text-gray-400">-</span>
                         ) : (
-                          <div className="flex items-center justify-center gap-1.5">
+                          <div className="flex items-center justify-center gap-1">
                             <button
                               onClick={() => handleOpenEdit(a)}
-                              className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded transition cursor-pointer font-medium border ${
+                              className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg transition cursor-pointer font-medium border ${
                                 (!a.umur_bulan || Number(a.umur_bulan) <= 0) && isSusut
                                   ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300 font-semibold shadow-xs'
                                   : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
