@@ -39,6 +39,8 @@ export default function LedgerPage() {
   const [hideVoid, setHideVoid] = useState(false);
   const [periods, setPeriods] = useState([]);
   const [ledger, setLedger] = useState(null);
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(50);
   const [journalDetail, setJournalDetail] = useState(null);
   const [journalLoading, setJournalLoading] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -116,7 +118,7 @@ export default function LedgerPage() {
     };
   }, [settingId]);
 
-  const buildParams = () => ({
+  const buildParams = (targetPage = page, targetPerPage = perPage, includePagination = true) => ({
     setting_id: settingId === 'all' ? 'all' : Number(settingId),
     coa_id: Number(coaId),
     tanggal_from: tanggalFrom || undefined,
@@ -127,15 +129,21 @@ export default function LedgerPage() {
     period_id: periodId ? Number(periodId) : undefined,
     journal_status: journalStatus || undefined,
     hide_void: hideVoid ? 1 : undefined,
+    ...(includePagination ? { page: targetPage, per_page: targetPerPage } : {}),
   });
 
-  const loadLedger = async () => {
+  const loadLedger = async (targetPage = page, targetPerPage = perPage) => {
     if (!settingId || !coaId) return;
     try {
       setLoading(true);
       setError('');
-      const response = await accountingService.getGeneralLedger(buildParams());
-      setLedger(response?.data ?? null);
+      const response = await accountingService.getGeneralLedger(
+        buildParams(targetPage, targetPerPage, true)
+      );
+      const nextLedger = response?.data ?? null;
+      setLedger(nextLedger);
+      setPage(Number(nextLedger?.pagination?.page ?? targetPage));
+      setPerPage(Number(nextLedger?.pagination?.per_page ?? targetPerPage));
     } catch (e) {
       setLedger(null);
       setError(e.message || 'Gagal memuat buku besar.');
@@ -149,7 +157,10 @@ export default function LedgerPage() {
     try {
       setExporting(true);
       setError('');
-      const blob = await accountingService.exportGeneralLedger(buildParams(), format);
+      const blob = await accountingService.exportGeneralLedger(
+        buildParams(page, perPage, false),
+        format
+      );
       const ext = { csv: 'csv', pdf: 'pdf', xlsx: 'xlsx' }[format] || format;
       triggerDownload(blob, `general-ledger.${ext}`);
     } catch (e) {
@@ -175,6 +186,12 @@ export default function LedgerPage() {
   };
 
   const formatNumber = (value) => Number(value || 0).toLocaleString('id-ID');
+  const pagination = ledger?.pagination ?? {};
+  const currentPage = Number(pagination.page ?? page ?? 1);
+  const totalPages = Math.max(1, Number(pagination.total_pages ?? 1));
+  const totalRows = Number(pagination.total ?? (ledger?.rows?.length ?? 0));
+  const pageFrom = totalRows > 0 ? (currentPage - 1) * perPage + 1 : 0;
+  const pageTo = totalRows > 0 ? Math.min(currentPage * perPage, totalRows) : 0;
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -220,7 +237,7 @@ export default function LedgerPage() {
           Sampai Tanggal
           <input type="date" value={tanggalTo} onChange={(e) => setTanggalTo(e.target.value)} className="mt-1 w-full rounded-lg border p-2" />
         </label>
-        <button type="button" onClick={loadLedger} disabled={loading || !settingId || !coaId} className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+        <button type="button" onClick={() => loadLedger(1)} disabled={loading || !settingId || !coaId} className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
           {loading ? 'Memuat...' : 'Tampilkan'}
         </button>
       </section>
@@ -368,6 +385,66 @@ export default function LedgerPage() {
               </table>
             </div>
           </section>
+
+          <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm shadow-sm md:flex-row md:items-center md:justify-between">
+            <p className="text-gray-600">
+              Menampilkan <span className="font-semibold">{pageFrom}-{pageTo}</span> dari{' '}
+              <span className="font-semibold">{totalRows}</span> baris
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 text-xs text-gray-600">
+                Baris/halaman
+                <select
+                  aria-label="Baris per halaman"
+                  value={perPage}
+                  onChange={(event) => {
+                    const nextPerPage = Number(event.target.value);
+                    setPerPage(nextPerPage);
+                    loadLedger(1, nextPerPage);
+                  }}
+                  disabled={loading}
+                  className="rounded border bg-white px-2 py-1 text-xs disabled:opacity-50"
+                >
+                  {[25, 50, 100, 250].map((size) => <option key={size} value={size}>{size}</option>)}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => loadLedger(1)}
+                disabled={loading || currentPage <= 1}
+                className="rounded border px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+              >
+                « Awal
+              </button>
+              <button
+                type="button"
+                onClick={() => loadLedger(currentPage - 1)}
+                disabled={loading || currentPage <= 1}
+                className="rounded border px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+              >
+                ‹ Sebelumnya
+              </button>
+              <span className="px-1 text-xs text-gray-500">
+                Halaman {currentPage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => loadLedger(currentPage + 1)}
+                disabled={loading || currentPage >= totalPages}
+                className="rounded border px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+              >
+                Berikutnya ›
+              </button>
+              <button
+                type="button"
+                onClick={() => loadLedger(totalPages)}
+                disabled={loading || currentPage >= totalPages}
+                className="rounded border px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+              >
+                Akhir »
+              </button>
+            </div>
+          </div>
         </>
       )}
 

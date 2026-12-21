@@ -112,6 +112,35 @@ describe('LedgerPage', () => {
     });
   });
 
+  it('memuat halaman berikutnya dengan page dan per_page', async () => {
+    accountingService.getGeneralLedger.mockResolvedValue({
+      data: {
+        ...mockLedger,
+        pagination: { page: 1, per_page: 50, total: 2, total_pages: 2 },
+      },
+    });
+
+    render(<LedgerPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('1101 - Kas Utama')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Tampilkan/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Halaman 1 / 2')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Berikutnya/i }));
+
+    await waitFor(() => {
+      expect(accountingService.getGeneralLedger).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 2, per_page: 50 })
+      );
+    });
+  });
+
   it('membuka detail jurnal dari baris buku besar', async () => {
     render(<LedgerPage />);
 
