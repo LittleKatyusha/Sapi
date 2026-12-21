@@ -37,22 +37,26 @@ describe('accounting control pages (P1-10)', () => {
     accountingService.getCoa.mockResolvedValue({ data: accounts });
   });
 
-  it('renders audit trail rows', async () => {
+  it('renders audit trail rows from the API paginator envelope', async () => {
     accountingService.getAuditLogs.mockResolvedValue({
-      data: [{
-        id: 1,
-        user_id: 7,
-        action: 'journal_posted',
-        model: 'App\\Models\\Accounting\\Journal',
-        model_id: '12',
-        reason: 'Posting jurnal',
-        old_values: { status: 'submitted' },
-        new_values: { status: 'posted' },
-        created_at: '2026-12-21T10:00:00Z',
-      }],
-      current_page: 1,
-      last_page: 1,
-      total: 1,
+      status: 'ok',
+      data: {
+        data: [{
+          id: 1,
+          user_id: 7,
+          action: 'journal_posted',
+          model: 'App\\Models\\Accounting\\Journal',
+          model_id: '12',
+          reason: 'Posting jurnal',
+          old_values: { status: 'submitted' },
+          new_values: { status: 'posted' },
+          created_at: '2026-12-21T10:00:00Z',
+        }],
+        current_page: 1,
+        last_page: 1,
+        total: 1,
+      },
+      message: 'Data audit log berhasil diambil.',
     });
 
     renderPage(<AuditTrailPage />);
