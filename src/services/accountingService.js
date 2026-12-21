@@ -7,7 +7,7 @@ const accountingService = {
   createSetting: (data) => httpClient.post(`${BASE_URL}/settings`, data),
   updateSetting: (id, data) => httpClient.put(`${BASE_URL}/settings/${id}`, data),
 
-  getPeriods: (params = {}) => httpClient.get(`${BASE_URL}/periods`, { params }),
+  getPeriods: (params = {}) => httpClient.get(`${BASE_URL}/periods`, { params, cache: false }),
   createPeriod: (data) => httpClient.post(`${BASE_URL}/periods`, data),
   closePeriod: (id, data = {}) => httpClient.post(`${BASE_URL}/periods/${id}/close`, data),
   closeYear: (id, data = {}) => httpClient.post(`${BASE_URL}/periods/${id}/close-year`, data),
