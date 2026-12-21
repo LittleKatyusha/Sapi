@@ -88,6 +88,7 @@ export default function CoaPage() {
   const [settings, setSettings] = useState([]);
   const [reclassForm, setReclassForm] = useState({
     setting_id: '', from_coa_id: '', to_coa_id: '', tanggal_mulai: '', tanggal_selesai: '',
+    tanggal_reclass: new Date().toISOString().slice(0, 10),
     ref_table: '', tipe_jurnal: '', alasan: '',
   });
   const [reclassSaving, setReclassSaving] = useState(false);
@@ -116,7 +117,7 @@ export default function CoaPage() {
 
   const submitReclassification = async (event) => {
     event.preventDefault();
-    if (!window.confirm('COA pada histori jurnal yang cocok akan dipindahkan. Lanjutkan?')) return;
+    if (!window.confirm('Sistem akan membuat jurnal reklasifikasi. Baris jurnal lama tidak akan diubah. Lanjutkan?')) return;
     try {
       setReclassSaving(true);
       setReclassMessage('');
@@ -127,12 +128,16 @@ export default function CoaPage() {
         to_coa_id: Number(reclassForm.to_coa_id),
         tanggal_mulai: reclassForm.tanggal_mulai || undefined,
         tanggal_selesai: reclassForm.tanggal_selesai || undefined,
+        tanggal_reclass: reclassForm.tanggal_reclass || undefined,
         ref_table: reclassForm.ref_table || undefined,
         tipe_jurnal: reclassForm.tipe_jurnal || undefined,
       };
       const response = await accountingService.reclassifyCoaHistory(payload);
       const result = response?.data;
-      setReclassMessage(`Berhasil: ${result?.journal_line_count ?? 0} baris jurnal dipindahkan.`);
+      setReclassMessage(
+        `Jurnal reklasifikasi ${result?.journal?.nomor_jurnal || ''} berhasil diposting. `
+        + `${result?.journal_line_count ?? 0} baris historis dianalisis; baris asli tidak diubah.`
+      );
       setReclassForm((current) => ({ ...current, from_coa_id: '', to_coa_id: '', alasan: '' }));
     } catch (exception) {
       setReclassMessage(exception.message || 'Gagal melakukan reklasifikasi histori.');
@@ -395,7 +400,10 @@ export default function CoaPage() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-amber-950">Reklasifikasi Histori COA</h2>
-            <p className="mt-1 text-sm text-amber-800">Memindahkan COA jurnal lama tanpa mengubah nilai debit/kredit. Periode tertutup ditolak.</p>
+            <p className="mt-1 text-sm text-amber-800">
+              Histori tidak diubah. Sistem membuat jurnal reklasifikasi pada tanggal yang dipilih
+              untuk memindahkan saldo bersih dari COA lama ke COA baru.
+            </p>
           </div>
           <RefreshCw className="h-5 w-5 text-amber-700" />
         </div>
@@ -420,15 +428,16 @@ export default function CoaPage() {
             </select>
           </label>
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
           <label className="text-sm text-gray-700">Tanggal mulai<input type="date" value={reclassForm.tanggal_mulai} onChange={(e) => setReclassForm({ ...reclassForm, tanggal_mulai: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2" /></label>
           <label className="text-sm text-gray-700">Tanggal selesai<input type="date" value={reclassForm.tanggal_selesai} onChange={(e) => setReclassForm({ ...reclassForm, tanggal_selesai: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2" /></label>
+          <label className="text-sm text-gray-700">Tanggal jurnal reklasifikasi<input type="date" required value={reclassForm.tanggal_reclass} onChange={(e) => setReclassForm({ ...reclassForm, tanggal_reclass: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2" /></label>
           <label className="text-sm text-gray-700">Referensi modul<input value={reclassForm.ref_table} onChange={(e) => setReclassForm({ ...reclassForm, ref_table: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2" placeholder="tr_pembelian_ho (opsional)" /></label>
           <label className="text-sm text-gray-700">Tipe jurnal<input value={reclassForm.tipe_jurnal} onChange={(e) => setReclassForm({ ...reclassForm, tipe_jurnal: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2" placeholder="PURCHASE (opsional)" /></label>
         </div>
         <div className="flex flex-col gap-3 md:flex-row md:items-end">
           <label className="flex-1 text-sm text-gray-700">Alasan wajib<textarea required minLength={5} value={reclassForm.alasan} onChange={(e) => setReclassForm({ ...reclassForm, alasan: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2" rows="2" placeholder="Contoh: penyelarasan COA pembelian sapi" /></label>
-          <button type="submit" disabled={reclassSaving} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-800 disabled:opacity-50">{reclassSaving ? 'Memproses...' : 'Terapkan ke Histori'}</button>
+          <button type="submit" disabled={reclassSaving} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-800 disabled:opacity-50">{reclassSaving ? 'Memproses...' : 'Posting Jurnal Reklasifikasi'}</button>
         </div>
       </form>
 
