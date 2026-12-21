@@ -28,6 +28,7 @@ const StageChip = ({ label, balanced, selisih, muted = false }) => (
 const TONE_HEAD = {
   plain: '',
   adjust: 'bg-amber-50 text-amber-900',
+  reversal: 'bg-red-50 text-red-900',
   profit: 'bg-emerald-50 text-emerald-900',
   balance: 'bg-indigo-50 text-indigo-900',
   closing: 'bg-rose-50 text-rose-900',
@@ -37,6 +38,7 @@ const TONE_HEAD = {
 const TONE_CELL = {
   plain: 'text-gray-700',
   adjust: 'bg-amber-50/40 font-medium text-amber-900',
+  reversal: 'bg-red-50/40 font-medium text-red-900',
   profit: 'bg-emerald-50/40 text-emerald-900',
   balance: 'bg-indigo-50/30 text-indigo-900',
   closing: 'bg-rose-50/40 text-rose-900',
@@ -100,6 +102,7 @@ export default function TrialBalanceWorksheetTable({
     }
 
     cols.push({ key: 'penyesuaian', label: 'Jurnal Penyesuaian', debit: 'penyesuaian_debit', credit: 'penyesuaian_credit', tone: 'adjust' });
+    cols.push({ key: 'reversal', label: 'Reversal', hint: 'pembatalan / koreksi', debit: 'reversal_debit', credit: 'reversal_credit', tone: 'reversal' });
     cols.push({ key: 'nsd', label: 'NSD', hint: 'setelah penyesuaian', debit: 'nsd_debit', credit: 'nsd_credit', tone: 'plain' });
     cols.push({ key: 'laba_rugi', label: 'Laba Rugi', debit: 'laba_rugi_debit', credit: 'laba_rugi_credit', tone: 'profit' });
     cols.push({ key: 'neraca', label: 'Neraca', debit: 'neraca_debit', credit: 'neraca_credit', tone: 'balance' });
@@ -119,6 +122,7 @@ export default function TrialBalanceWorksheetTable({
       { label: 'Saldo awal', debit: totals.saldo_awal_debit, credit: totals.saldo_awal_credit, muted: !report.tanggal_from },
       { label: 'Mutasi transaksi', debit: totals.mutasi_debit, credit: totals.mutasi_credit },
       { label: 'Jurnal penyesuaian', debit: totals.penyesuaian_debit, credit: totals.penyesuaian_credit },
+      { label: 'Jurnal reversal', debit: totals.reversal_debit, credit: totals.reversal_credit },
       { label: 'NSD', debit: totals.nsd_debit, credit: totals.nsd_credit },
       {
         label: 'Laba rugi + neraca',
@@ -352,6 +356,11 @@ export default function TrialBalanceWorksheetTable({
         Tipe jurnal penyesuaian:{' '}
         <span className="font-medium text-gray-700" title={(report.adjustment_journal_types ?? []).join(', ')}>
           {(report.adjustment_journal_types ?? []).map((type) => adjustmentLabels[type] || type).join(', ') || '-'}
+        </span>
+        {' · '}
+        Tipe jurnal reversal:{' '}
+        <span className="font-medium text-red-700" title={(report.reversal_journal_types ?? []).join(', ')}>
+          {(report.reversal_journal_types ?? []).map((type) => adjustmentLabels[type] || type).join(', ') || '-'}
         </span>
         {' · '}
         {includeClosing

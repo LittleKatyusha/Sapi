@@ -42,6 +42,8 @@ describe('TrialBalancePage', () => {
     saldo_sebelum_penyesuaian_credit: 0,
     penyesuaian_debit: 0,
     penyesuaian_credit: 0,
+    reversal_debit: 0,
+    reversal_credit: 0,
     nsd_debit: 0,
     nsd_credit: 0,
     laba_rugi_debit: 0,
@@ -60,6 +62,7 @@ describe('TrialBalancePage', () => {
     tanggal_from: '2026-11-01',
     tanggal_to: '2026-11-30',
     adjustment_journal_types: ['ADJUSTMENT', 'DEPRECIATION'],
+    reversal_journal_types: ['REVERSAL'],
     closing_journal_types: ['CLOSING'],
     closing_included: false,
     has_closing: false,
@@ -113,6 +116,8 @@ describe('TrialBalancePage', () => {
       saldo_sebelum_penyesuaian_credit: 52000000,
       penyesuaian_debit: 1000000,
       penyesuaian_credit: 1000000,
+      reversal_debit: 0,
+      reversal_credit: 0,
       nsd_debit: 52000000,
       nsd_credit: 52000000,
       laba_rugi_debit: 1000000,
@@ -129,6 +134,7 @@ describe('TrialBalancePage', () => {
       mutasi: 0,
       sebelum_penyesuaian: 0,
       penyesuaian: 0,
+      reversal: 0,
       nsd: 0,
       laba_rugi: 0,
       penutup: 0,
@@ -417,10 +423,11 @@ describe('TrialBalancePage', () => {
       expect(screen.getAllByText(/Jurnal Penyesuaian/).length).toBeGreaterThan(0);
     });
 
-    // Kolom kertas kerja lengkap: Neraca Saldo (sebelum penyesuaian), NSD,
-    // Laba Rugi, dan Neraca.
+    // Kolom kertas kerja lengkap: Neraca Saldo (sebelum penyesuaian), Reversal,
+    // NSD, Laba Rugi, dan Neraca.
     expect(screen.getByText('sebelum penyesuaian')).toBeInTheDocument();
     expect(screen.getByText('setelah penyesuaian')).toBeInTheDocument();
+    expect(screen.getByText(/^Reversal$/)).toBeInTheDocument();
     expect(screen.getAllByText(/^Laba Rugi$/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/^Neraca$/).length).toBeGreaterThan(0);
     expect(screen.getByText('Kas Utama')).toBeInTheDocument();
@@ -440,6 +447,7 @@ describe('TrialBalancePage', () => {
     // Kontrol keseimbangan per tahap tersedia di footer kertas kerja.
     expect(screen.getByText(/Kontrol keseimbangan/)).toBeInTheDocument();
     expect(screen.getAllByText(/Jurnal penyesuaian: seimbang/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Jurnal reversal: seimbang/).length).toBeGreaterThan(0);
   });
 
   it('membuka detail akun dari kertas kerja memakai saldo akhir (bisa diaudit)', async () => {

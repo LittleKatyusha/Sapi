@@ -24,6 +24,8 @@ export const WORKSHEET_AMOUNT_KEYS = [
   'saldo_sebelum_penyesuaian_credit',
   'penyesuaian_debit',
   'penyesuaian_credit',
+  'reversal_debit',
+  'reversal_credit',
   'nsd_debit',
   'nsd_credit',
   'laba_rugi_debit',
