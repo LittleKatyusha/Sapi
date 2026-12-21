@@ -5,6 +5,7 @@ import ProtectedRouteSecure from './components/ProtectedRouteSecure';
 import LoginPageSecure from './pages/LoginPageSecure';
 import { useSecurityMonitoring } from './hooks/useSecurityMonitoring';
 import { pageTitleMap } from './config/pageTitleMap';
+import { accountingRoutes } from './routes/accounting';
 import SecurityErrorBoundary from './components/SecurityErrorBoundary';
 import LoadingSpinner from './components/LoadingSpinner';
 import useDocumentTitle from './hooks/useDocumentTitle';
@@ -23,28 +24,8 @@ const TalentSuitePage = lazy(() => import('./pages/humanResources/TalentSuitePag
 const DeliveryOrderPage = lazy(() => import('./pages/operations/DeliveryOrderPage'));
 const SettingsPageSecure = lazy(() => import('./pages/SettingsPageSecure'));
 
-// Accounting Pages - Lazy loaded
-const CoaPage = lazy(() => import('./pages/accounting/CoaPage'));
-const JournalPage = lazy(() => import('./pages/accounting/JournalPage'));
-const LedgerPage = lazy(() => import('./pages/accounting/LedgerPage'));
-const TrialBalancePage = lazy(() => import('./pages/accounting/TrialBalancePage'));
-const IncomeStatementPage = lazy(() => import('./pages/accounting/IncomeStatementPage'));
-const BalanceSheetPage = lazy(() => import('./pages/accounting/BalanceSheetPage'));
-const CashFlowPage = lazy(() => import('./pages/accounting/CashFlowPage'));
-const AccountingSettingPage = lazy(() => import('./pages/accounting/SettingPage'));
-const PeriodPage = lazy(() => import('./pages/accounting/PeriodPage'));
-const OpeningBalancePage = lazy(() => import('./pages/accounting/OpeningBalancePage'));
-const AccountingGuidePage = lazy(() => import('./pages/accounting/AccountingGuidePage'));
-const FixedAssetPage = lazy(() => import('./pages/accounting/FixedAssetPage'));
-const AssetOpnamePage = lazy(() => import('./pages/accounting/AssetOpnamePage'));
-const SuppliesOpnamePage = lazy(() => import('./pages/accounting/SuppliesOpnamePage'));
-const SuppliesStockCardPage = lazy(() => import('./pages/accounting/SuppliesStockCardPage'));
-const SuppliesReconciliationPage = lazy(() => import('./pages/accounting/SuppliesReconciliationPage'));
-const PrepaidRetributionPage = lazy(() => import('./pages/accounting/PrepaidRetributionPage'));
-const LoanPage = lazy(() => import('./pages/accounting/LoanPage'));
-const ReceivablePage = lazy(() => import('./pages/accounting/ReceivablePage'));
-const InventoryNrvPage = lazy(() => import('./pages/accounting/InventoryNrvPage'));
-const LoanFormPage = lazy(() => import('./pages/accounting/LoanFormPage'));
+// Accounting routes are loaded from routes/accounting.js so the menu and the
+// router share one list (P1-10).
 
 // Data Master - Lazy loaded
 const KandangOfficePage = lazy(() => import('./pages/dataMaster/KandangOfficePage'));
@@ -400,31 +381,9 @@ function AppSecure() {
               <Route path="/settings" element={<SettingsPageSecure />} />
 
               {/* Accounting Routes */}
-              <Route path="/akuntansi/coa" element={<CoaPage />} />
-              <Route path="/akuntansi/reklasifikasi-coa" element={<CoaPage />} />
-              <Route path="/akuntansi/jurnal" element={<JournalPage />} />
-              <Route path="/akuntansi/buku-besar" element={<LedgerPage />} />
-              <Route path="/akuntansi/neraca-saldo" element={<TrialBalancePage />} />
-              <Route path="/akuntansi/laba-rugi" element={<IncomeStatementPage />} />
-              <Route path="/akuntansi/neraca" element={<BalanceSheetPage />} />
-              <Route path="/akuntansi/arus-kas" element={<CashFlowPage />} />
-              <Route path="/akuntansi/pengaturan" element={<AccountingSettingPage />} />
-              <Route path="/akuntansi/setting" element={<AccountingSettingPage />} />
-              <Route path="/akuntansi/periode" element={<PeriodPage />} />
-              <Route path="/akuntansi/saldo-awal" element={<OpeningBalancePage />} />
-              <Route path="/akuntansi/aset-tetap" element={<FixedAssetPage />} />
-              <Route path="/akuntansi/opname-aset" element={<AssetOpnamePage />} />
-              <Route path="/akuntansi/opname-perlengkapan" element={<SuppliesOpnamePage />} />
-              <Route path="/akuntansi/kartu-stok-perlengkapan" element={<SuppliesStockCardPage />} />
-              <Route path="/akuntansi/penilaian-nrv" element={<InventoryNrvPage />} />
-              <Route path="/akuntansi/rekonsiliasi-perlengkapan" element={<SuppliesReconciliationPage />} />
-              <Route path="/akuntansi/retribusi-dibayar-dimuka" element={<PrepaidRetributionPage />} />
-              <Route path="/akuntansi/pinjaman" element={<LoanPage />} />
-              <Route path="/akuntansi/piutang" element={<ReceivablePage />} />
-              <Route path="/akuntansi/pinjaman/tambah" element={<LoanFormPage />} />
-              <Route path="/akuntansi/pinjaman/edit/:id" element={<LoanFormPage />} />
-              <Route path="/akuntansi/panduan" element={<AccountingGuidePage />} />
-              <Route path="/akuntansi/petunjuk" element={<AccountingGuidePage />} />
+              {accountingRoutes.map((route) => (
+                <Route key={route.path} path={route.path} element={route.element} />
+              ))}
 
               {/* Master Data Routes */}
               <Route path="/master-data/kandang-office" element={<KandangOfficePage />} />

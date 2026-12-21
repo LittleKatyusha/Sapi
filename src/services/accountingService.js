@@ -90,10 +90,14 @@ const accountingService = {
   getBalanceSheet: (params) => httpClient.get(`${BASE_URL}/reports/balance-sheet`, { params }),
   getBalanceSheetDetail: (params) => httpClient.get(`${BASE_URL}/reports/balance-sheet/detail`, { params }),
   getCashFlow: (params) => httpClient.get(`${BASE_URL}/reports/cash-flow`, { params }),
-  getEquityStatement: (params) => httpClient.get(`${BASE_URL}/reports/equity-statement`, { params }),
+  getEquityStatement: (params) => httpClient.get(`${BASE_URL}/reports/equity-statement`, { params, cache: false }),
   createSuppliesAdjustment: (data) => httpClient.post(`${BASE_URL}/journals/supplies-adjustment`, data),
   getCoaBalance: (id, params) => httpClient.get(`${BASE_URL}/coa/${id}/balance`, { params }),
-  getBankReconciliation: (params) => httpClient.get(`${BASE_URL}/reports/bank-reconciliation`, { params }),
+  getBankReconciliation: (params) => httpClient.get(`${BASE_URL}/reports/bank-reconciliation`, { params, cache: false }),
+  getArAging: (params) => httpClient.get(`${BASE_URL}/subledger/ar/aging`, { params, cache: false }),
+  getApAging: (params) => httpClient.get(`${BASE_URL}/subledger/ap/aging`, { params, cache: false }),
+  getArOutstanding: (params) => httpClient.get(`${BASE_URL}/subledger/ar/outstanding`, { params, cache: false }),
+  getApOutstanding: (params) => httpClient.get(`${BASE_URL}/subledger/ap/outstanding`, { params, cache: false }),
 
   exportCoa: (params = {}, format = 'pdf') =>
     httpClient.get(`${BASE_URL}/coa`, { params: { ...params, export: format }, responseType: 'blob' }),
@@ -106,23 +110,23 @@ const accountingService = {
   exportCashFlow: (params, format = 'pdf') =>
     httpClient.get(`${BASE_URL}/reports/cash-flow`, { params: { ...params, export: format }, responseType: 'blob' }),
 
-  getAuditLogs: (params = {}) => httpClient.get(`${BASE_URL}/audit-logs`, { params }),
-  getExceptionsDashboard: (params = {}) => httpClient.get(`${BASE_URL}/dashboard/exceptions`, { params }),
+  getAuditLogs: (params = {}) => httpClient.get(`${BASE_URL}/audit-logs`, { params, cache: false }),
+  getExceptionsDashboard: (params = {}) => httpClient.get(`${BASE_URL}/dashboard/exceptions`, { params, cache: false }),
 
   // P2 — Cost Centers
-  getCostCenters: (params = {}) => httpClient.get(`${BASE_URL}/cost-centers`, { params }),
+  getCostCenters: (params = {}) => httpClient.get(`${BASE_URL}/cost-centers`, { params, cache: false }),
   createCostCenter: (data) => httpClient.post(`${BASE_URL}/cost-centers`, data),
   updateCostCenter: (id, data) => httpClient.put(`${BASE_URL}/cost-centers/${id}`, data),
   deleteCostCenter: (id) => httpClient.delete(`${BASE_URL}/cost-centers/${id}`),
 
   // P2 — Budgets
-  getBudgets: (params = {}) => httpClient.get(`${BASE_URL}/budgets`, { params }),
+  getBudgets: (params = {}) => httpClient.get(`${BASE_URL}/budgets`, { params, cache: false }),
   upsertBudget: (data) => httpClient.post(`${BASE_URL}/budgets`, data),
   deleteBudget: (id) => httpClient.delete(`${BASE_URL}/budgets/${id}`),
-  getBudgetVariance: (params) => httpClient.get(`${BASE_URL}/budgets/variance`, { params }),
+  getBudgetVariance: (params) => httpClient.get(`${BASE_URL}/budgets/variance`, { params, cache: false }),
 
   // P2 — Recurring Journals
-  getRecurring: (params = {}) => httpClient.get(`${BASE_URL}/recurring`, { params }),
+  getRecurring: (params = {}) => httpClient.get(`${BASE_URL}/recurring`, { params, cache: false }),
   createRecurring: (data) => httpClient.post(`${BASE_URL}/recurring`, data),
   updateRecurring: (id, data) => httpClient.put(`${BASE_URL}/recurring/${id}`, data),
   deleteRecurring: (id) => httpClient.delete(`${BASE_URL}/recurring/${id}`),
@@ -165,20 +169,20 @@ const accountingService = {
   getAssetReconciliation: (params) => httpClient.get(`${BASE_URL}/assets/reconciliation`, { params }),
 
   // P2 — Tax Rules
-  getTaxRules: (params = {}) => httpClient.get(`${BASE_URL}/tax-rules`, { params }),
+  getTaxRules: (params = {}) => httpClient.get(`${BASE_URL}/tax-rules`, { params, cache: false }),
   createTaxRule: (data) => httpClient.post(`${BASE_URL}/tax-rules`, data),
   deleteTaxRule: (id) => httpClient.delete(`${BASE_URL}/tax-rules/${id}`),
   calculateTax: (params) => httpClient.get(`${BASE_URL}/tax-rules/calculate`, { params }),
 
   // P2 — Allocations
-  getAllocations: (params = {}) => httpClient.get(`${BASE_URL}/allocations`, { params }),
+  getAllocations: (params = {}) => httpClient.get(`${BASE_URL}/allocations`, { params, cache: false }),
   createAllocation: (data) => httpClient.post(`${BASE_URL}/allocations`, data),
   deleteAllocation: (id) => httpClient.delete(`${BASE_URL}/allocations/${id}`),
   runAllocation: (id, data) => httpClient.post(`${BASE_URL}/allocations/${id}/run`, data),
 
   // P2 — Consolidation
-  getConsolidatedTrialBalance: (params) => httpClient.get(`${BASE_URL}/consolidation/trial-balance`, { params }),
-  getConsolidatedBalanceSheet: (params) => httpClient.get(`${BASE_URL}/consolidation/balance-sheet`, { params }),
+  getConsolidatedTrialBalance: (params) => httpClient.get(`${BASE_URL}/consolidation/trial-balance`, { params, cache: false }),
+  getConsolidatedBalanceSheet: (params) => httpClient.get(`${BASE_URL}/consolidation/balance-sheet`, { params, cache: false }),
   getPrepaidRetributions: (params = {}) => httpClient.get(`${BASE_URL}/prepaid-retribution`, { params }),
   getPrepaidRetribution: (id) => httpClient.get(`${BASE_URL}/prepaid-retribution/${id}`),
   postPrepaidRetribution: (id, period) => httpClient.post(`${BASE_URL}/prepaid-retribution/${id}/period/${period}/post`),

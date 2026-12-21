@@ -89,6 +89,18 @@ export const MENU_URL_MAPPING = {
   'akuntansi/saldo-awal': '/akuntansi/saldo-awal',
   'akuntansi/panduan': '/akuntansi/panduan',
   'akuntansi/petunjuk': '/akuntansi/panduan',
+  'akuntansi/buku-besar-pembantu': '/akuntansi/buku-besar-pembantu',
+  'akuntansi/perubahan-ekuitas': '/akuntansi/perubahan-ekuitas',
+  'akuntansi/konsolidasi': '/akuntansi/konsolidasi',
+  'akuntansi/audit-trail': '/akuntansi/audit-trail',
+  'akuntansi/exception-dashboard': '/akuntansi/exception-dashboard',
+  'akuntansi/rekonsiliasi-bank': '/akuntansi/rekonsiliasi-bank',
+  'akuntansi/tutup-tahun': '/akuntansi/tutup-tahun',
+  'akuntansi/anggaran': '/akuntansi/anggaran',
+  'akuntansi/pusat-biaya': '/akuntansi/pusat-biaya',
+  'akuntansi/pajak': '/akuntansi/pajak',
+  'akuntansi/alokasi-biaya': '/akuntansi/alokasi-biaya',
+  'akuntansi/jurnal-berulang': '/akuntansi/jurnal-berulang',
 
   // System
   'permission-management': '/system/permission-management',

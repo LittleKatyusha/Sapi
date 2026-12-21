@@ -350,9 +350,16 @@ class HttpClient {
       if (options.params) {
         const urlParams = new URLSearchParams();
         Object.entries(options.params).forEach(([key, value]) => {
-          if (value !== null && value !== undefined) {
-            urlParams.append(key, value);
+          if (value === null || value === undefined) return;
+          if (Array.isArray(value)) {
+            value.forEach((item) => {
+              if (item !== null && item !== undefined) {
+                urlParams.append(`${key}[]`, item);
+              }
+            });
+            return;
           }
+          urlParams.append(key, value);
         });
         
         const queryString = urlParams.toString();

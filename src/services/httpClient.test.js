@@ -65,6 +65,14 @@ test.each([undefined, true])('GET cache %s retains internal caching; false bypas
   expect(HttpClient.getCacheStats().size).toBe(0);
 });
 
+test('GET serializes array params with bracket notation', async () => {
+  await HttpClient.get('/consolidation', { params: { setting_ids: [1, 2], as_of: '2026-12-21' }, cache: false });
+  expect(fetch).toHaveBeenCalledWith(
+    'https://api.test/consolidation?setting_ids%5B%5D=1&setting_ids%5B%5D=2&as_of=2026-12-21',
+    expect.objectContaining({ method: 'GET', cache: 'no-store' })
+  );
+});
+
 test.each(['recipe', 'stock', 'ledger'])('%s download uses real transport and returns PDF', async type => {
   expect(await service.downloadDocument(type, { pid: 'encrypted+/pid' })).toBe(pdf);
   const post = type === 'recipe';
