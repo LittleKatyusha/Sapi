@@ -65,6 +65,7 @@ const accountingService = {
   getReceivableDocumentUrl: (id) => httpClient.get(`${BASE_URL}/receivables/${id}/document`),
 
   getJournals: (params = {}) => httpClient.get(`${BASE_URL}/journals`, { params, cache: false }),
+  getJournal: (id) => httpClient.get(`${BASE_URL}/journals/${id}`, { cache: false }),
   createJournal: (data) => httpClient.post(`${BASE_URL}/journals`, data),
   updateJournal: (id, data) => httpClient.put(`${BASE_URL}/journals/${id}`, data),
   submitJournal: (id) => httpClient.post(`${BASE_URL}/journals/${id}/submit`),
@@ -73,7 +74,7 @@ const accountingService = {
   rejectJournal: (id, data = {}) => httpClient.post(`${BASE_URL}/journals/${id}/reject`, data),
   voidJournal: (id, data = {}) => httpClient.post(`${BASE_URL}/journals/${id}/void`, data),
 
-  getGeneralLedger: (params) => httpClient.get(`${BASE_URL}/reports/general-ledger`, { params }),
+  getGeneralLedger: (params) => httpClient.get(`${BASE_URL}/reports/general-ledger`, { params, cache: false }),
   getTrialBalance: (params) => httpClient.get(`${BASE_URL}/reports/trial-balance`, { params }),
   getTrialBalanceDetail: (params) => httpClient.get(`${BASE_URL}/reports/trial-balance/detail`, { params }),
   getTrialBalanceAdjustments: (params) => httpClient.get(`${BASE_URL}/reports/trial-balance/adjustments`, { params }),

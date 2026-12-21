@@ -25,6 +25,10 @@ describe('LedgerPage', () => {
         tanggal: '2026-11-01',
         nomor_jurnal: 'JU-2026-001',
         keterangan: 'Setoran modal',
+        journal_status: 'posted',
+        is_reversal: false,
+        ref_table: 'tr_test',
+        ref_id: 9,
         debit: 1000000,
         credit: 0,
         saldo_berjalan: 1000000,
@@ -36,7 +40,25 @@ describe('LedgerPage', () => {
     jest.clearAllMocks();
     accountingService.getSettings.mockResolvedValue({ data: mockSettings });
     accountingService.getCoa.mockResolvedValue({ data: mockAccounts });
+    accountingService.getPeriods.mockResolvedValue({ data: [] });
     accountingService.getGeneralLedger.mockResolvedValue({ data: mockLedger });
+    accountingService.getJournal.mockResolvedValue({
+      data: {
+        id: 1,
+        nomor_jurnal: 'JU-2026-001',
+        tanggal: '2026-11-01',
+        tipe_jurnal: 'MEMORIAL',
+        status: 'posted',
+        ref_table: 'tr_test',
+        ref_id: 9,
+        keterangan: 'Setoran modal',
+        total_debit: 1000000,
+        total_credit: 1000000,
+        details: [
+          { id: 1, coa: { kode_akun: '1101', nama_akun: 'Kas Utama' }, debit: 1000000, credit: 0, keterangan: 'Kas' },
+        ],
+      },
+    });
   });
 
   it('memakai SearchableSelect (template selectbox) untuk entitas & akun COA', async () => {
@@ -47,7 +69,7 @@ describe('LedgerPage', () => {
     });
 
     expect(screen.getByText('1101 - Kas Utama')).toBeInTheDocument();
-    expect(screen.getAllByRole('combobox')).toHaveLength(2);
+    expect(screen.getAllByRole('combobox')).toHaveLength(4);
   });
 
   it('memuat buku besar dengan setting_id dan coa_id terpilih', async () => {
@@ -87,6 +109,32 @@ describe('LedgerPage', () => {
       expect(accountingService.getGeneralLedger).toHaveBeenCalledWith(
         expect.objectContaining({ coa_id: 12 })
       );
+    });
+  });
+
+  it('membuka detail jurnal dari baris buku besar', async () => {
+    render(<LedgerPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('1101 - Kas Utama')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Tampilkan/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'JU-2026-001' })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'JU-2026-001' }));
+
+    await waitFor(() => {
+      expect(accountingService.getJournal).toHaveBeenCalledWith(1);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Detail Jurnal' })).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getAllByText(/tr_test/).length).toBeGreaterThan(1);
     });
   });
 });
