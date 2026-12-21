@@ -2,6 +2,11 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import JournalPage from './JournalPage';
 import accountingService from '../../services/accountingService';
 
+const mockShowSuccess = jest.fn();
+
+jest.mock('../../components/shared/Notification', () => ({
+  useNotification: () => ({ showSuccess: mockShowSuccess }),
+}));
 jest.mock('../../services/accountingService');
 
 // react-router-dom v7 hanya ESM sehingga tidak bisa di-resolve Jest (CRA5).
@@ -35,6 +40,12 @@ describe('JournalPage', () => {
       status: 'draft',
     },
   ];
+
+  const submittedJournal = {
+    ...mockJournals[0],
+    status: 'submitted',
+    approval: { status: 'pending' },
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -117,5 +128,35 @@ describe('JournalPage', () => {
         expect.objectContaining({ period_id: '5' })
       );
     });
+  });
+
+  it('mengirim approval jurnal melalui modal checker', async () => {
+    accountingService.getJournals.mockResolvedValue({ data: [submittedJournal] });
+    accountingService.approveJournal.mockResolvedValue({ message: 'Jurnal berhasil disetujui checker.' });
+
+    render(<JournalPage />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Setujui' })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Setujui Jurnal' })).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Catatan approval/i), {
+      target: { value: 'Sudah diperiksa' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Setujui Jurnal' }));
+
+    await waitFor(() => {
+      expect(accountingService.approveJournal).toHaveBeenCalledWith(1, {
+        note: 'Sudah diperiksa',
+      });
+    });
+
+    expect(mockShowSuccess).toHaveBeenCalled();
   });
 });
