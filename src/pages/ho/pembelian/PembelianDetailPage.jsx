@@ -619,7 +619,7 @@ const PembelianDetailPage = () => {
                                 </div>
                                 <div className="text-sm">
                                     <span className="font-medium text-gray-700">Grand Total Jual: </span>
-                                    <span className="font-bold text-red-600">{formatCurrency((totals.sum_harga_jual ?? 0) + (totals.biaya_lain ?? 0) + (totals.biaya_truk ?? 0))}</span>
+                                    <span className="font-bold text-red-600">{formatCurrency((totals.sum_total_harga_beli ?? 0) + (totals.biaya_lain ?? 0) + (totals.biaya_truk ?? 0))}</span>
                                 </div>
                             </div>
                             <div className="flex flex-col gap-1 md:items-end">
