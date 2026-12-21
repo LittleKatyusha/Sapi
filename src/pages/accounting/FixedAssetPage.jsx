@@ -1,12 +1,12 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { RefreshCw, Trash2, Pencil, PackagePlus } from 'lucide-react';
+import { Plus, RefreshCw, Trash2, Pencil, AlertCircle, Sparkles } from 'lucide-react';
 import accountingService from '../../services/accountingService';
+import CreateAssetModal from './CreateAssetModal';
 import EditAssetModal from './EditAssetModal';
 
 const fmt = (v) => Number(v || 0).toLocaleString('id-ID');
 
-/** Local (not UTC) YYYY-MM-DD, so the default date does not shift a day in WIB. */
 const todayLocal = () => {
   const d = new Date();
   const offset = d.getTimezoneOffset() * 60000;
@@ -20,9 +20,15 @@ const STATUS_LABEL = {
 };
 
 const STATUS_CLASS = {
-  active: 'bg-green-100 text-green-700',
-  fully_depreciated: 'bg-amber-100 text-amber-800',
-  disposed: 'bg-red-100 text-red-700',
+  active: 'bg-green-100 text-green-700 border border-green-200',
+  fully_depreciated: 'bg-amber-100 text-amber-800 border border-amber-200',
+  disposed: 'bg-red-100 text-red-700 border border-red-200',
+};
+
+const VALUASI_CLASS = {
+  depresiasi: 'bg-blue-50 text-blue-700 border border-blue-100',
+  apresiasi: 'bg-amber-50 text-amber-700 border border-amber-100',
+  tetap: 'bg-gray-50 text-gray-700 border border-gray-100',
 };
 
 export default function FixedAssetPage() {
@@ -34,27 +40,25 @@ export default function FixedAssetPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [running, setRunning] = useState(false);
-
   const [depDate, setDepDate] = useState(todayLocal());
 
-  // Revaluation modal state
+  const [createModal, setCreateModal] = useState({ open: false, asset: null });
   const [revalueModal, setRevalueModal] = useState({ open: false, asset: null, nilai_baru: '', catatan: '' });
-
-  // Disposal modal state
   const [disposeModal, setDisposeModal] = useState({ open: false, asset: null, tanggal: '', nilai_disposal: '', reason: '' });
-
-  // Edit / configure asset modal state
   const [editModal, setEditModal] = useState({ open: false, asset: null });
 
   useEffect(() => {
     (async () => {
       try {
+        setLoading(true);
         const [sr, cr] = await Promise.all([accountingService.getSettings(), accountingService.getCoa()]);
         setSettings(sr?.data ?? []);
         setAccounts((cr?.data ?? []).filter((a) => a.is_posting && a.is_active));
         if (sr?.data?.length) setSid(String(sr.data[0].id));
       } catch (err) {
         setError(err.message || 'Gagal memuat data master akuntansi.');
+      } finally {
+        setLoading(false);
       }
     })();
   }, []);
@@ -77,6 +81,8 @@ export default function FixedAssetPage() {
     load();
   }, [load]);
 
+  const showSuccess = (msg) => { setSuccess(msg); setTimeout(() => setSuccess(''), 4000); };
+
   const depreciate = async () => {
     if (!sid || running) return;
     setError('');
@@ -89,32 +95,20 @@ export default function FixedAssetPage() {
       const failed = result.failed ?? [];
 
       if (failed.length) {
-        setError(
-          `${posted} jurnal diposting, ${failed.length} aset gagal: ` +
-            failed.map((f) => `${f.asset} (${f.reason})`).join('; ')
-        );
+        setError(`${posted} jurnal diposting, ${failed.length} aset gagal: ${failed.map((f) => `${f.asset} (${f.reason})`).join('; ')}`);
       } else {
-        setSuccess(
-          posted > 0
-            ? `Depresiasi selesai: ${posted} jurnal aset susut diposting.`
-            : 'Tidak ada periode depresiasi baru untuk diposting.'
-        );
+        showSuccess(posted > 0 ? `Penyusutan selesai: ${posted} jurnal diposting.` : 'Tidak ada periode baru yang perlu disusutkan.');
       }
       load();
     } catch (e) {
-      setError(e.message || 'Gagal menjalankan depresiasi.');
+      setError(e.message || 'Gagal menjalankan penyusutan.');
     } finally {
       setRunning(false);
     }
   };
 
   const handleOpenRevalue = (asset) => {
-    setRevalueModal({
-      open: true,
-      asset,
-      nilai_baru: asset.nilai_pasar_terkini ?? asset.harga_perolehan,
-      catatan: '',
-    });
+    setRevalueModal({ open: true, asset, nilai_baru: String(asset.nilai_pasar_terkini ?? asset.harga_perolehan), catatan: '' });
   };
 
   const submitRevalue = async (e) => {
@@ -127,7 +121,7 @@ export default function FixedAssetPage() {
         catatan: revalueModal.catatan,
         tanggal: todayLocal(),
       });
-      setSuccess(`Nilai pasar aset ${revalueModal.asset.nama_aset} berhasil diperbarui dan jurnal revaluasi diposting.`);
+      showSuccess(`Nilai pasar aset ${revalueModal.asset.nama_aset} diperbarui.`);
       setRevalueModal({ open: false, asset: null, nilai_baru: '', catatan: '' });
       load();
     } catch (err) {
@@ -136,13 +130,7 @@ export default function FixedAssetPage() {
   };
 
   const handleOpenDispose = (asset) => {
-    setDisposeModal({
-      open: true,
-      asset,
-      tanggal: todayLocal(),
-      nilai_disposal: '',
-      reason: '',
-    });
+    setDisposeModal({ open: true, asset, tanggal: todayLocal(), nilai_disposal: '', reason: '' });
   };
 
   const submitDispose = async (e) => {
@@ -155,7 +143,7 @@ export default function FixedAssetPage() {
         nilai_disposal: Number(disposeModal.nilai_disposal || 0),
         reason: disposeModal.reason,
       });
-      setSuccess(`Aset ${disposeModal.asset.nama_aset} berhasil dilepas.`);
+      showSuccess(`Aset ${disposeModal.asset.nama_aset} berhasil dilepas.`);
       setDisposeModal({ open: false, asset: null, tanggal: '', nilai_disposal: '', reason: '' });
       load();
     } catch (err) {
@@ -186,22 +174,20 @@ export default function FixedAssetPage() {
   );
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+    <div className="p-6 max-w-6xl mx-auto space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 pb-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Manajemen Aset (Aset Tetap & Investasi)</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Manajemen Aset</h1>
           <p className="text-sm text-gray-500">
-            Pencatatan aset dengan penyusutan berkala (mobil/mesin) atau kenaikan nilai pasar (emas/tanah).
-          </p>
-          <p className="mt-1 text-xs font-medium text-indigo-600">
-            Aset baru otomatis dibuat dari menu Pembelian Lain-Lain → tab Pembelian Aset.
+            Catat aset tetap, atur penyusutan bulanan, dan lihat nilai buku secara otomatis.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-3">
           <select
             value={sid}
             onChange={(e) => setSid(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white font-medium shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            disabled={loading}
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 disabled:opacity-50"
           >
             {settings.map((s) => (
               <option key={s.id} value={s.id}>
@@ -209,27 +195,43 @@ export default function FixedAssetPage() {
               </option>
             ))}
           </select>
-
           <Link
             to="/ho/pembelian-lain-lain"
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 shadow-sm transition-all"
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-all"
           >
-            <PackagePlus className="h-4 w-4" />
+            <Sparkles className="h-4 w-4" />
             <span>Input dari Pembelian Lain-Lain</span>
           </Link>
+          <button
+            onClick={() => setCreateModal({ open: true, asset: null })}
+            disabled={!sid || loading}
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 shadow-sm transition disabled:opacity-50"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Tambah Aset Baru</span>
+          </button>
         </div>
       </div>
 
-      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>}
-      {success && <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm">{success}</div>}
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center gap-2">
+          <AlertCircle className="h-4 w-4" />
+          <span>{error}</span>
+        </div>
+      )}
+      {success && (
+        <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700 flex items-center gap-2">
+          <Sparkles className="h-4 w-4" />
+          <span>{success}</span>
+        </div>
+      )}
 
-      {/* Eksekusi Depresiasi Bulanan */}
-      <div className="bg-amber-50 border border-amber-200 p-4 rounded-lg flex flex-wrap items-center justify-between gap-4">
+      {/* Eksekusi Penyusutan Bulanan */}
+      <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-lg flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="font-semibold text-amber-900 text-sm">Hitung Penyusutan Bulanan (Aset Susut Saja)</h3>
-          <p className="text-xs text-amber-700">
-            Otomatis membuat jurnal beban depresiasi untuk semua periode yang belum terposting. Periode yang sudah
-            diposting tidak akan diulang.
+          <h3 className="font-semibold text-indigo-900 text-sm">Penyusutan Bulanan</h3>
+          <p className="text-xs text-indigo-700 mt-1">
+            Membuat jurnal penyusutan untuk semua aset aktif yang belum diposting pada periode yang dipilih.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -238,52 +240,65 @@ export default function FixedAssetPage() {
             value={depDate}
             onChange={(e) => setDepDate(e.target.value)}
             disabled={running}
-            className="border border-amber-300 rounded px-2.5 py-1 text-sm bg-white disabled:opacity-60"
+            className="border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm bg-white disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
           <button
             onClick={depreciate}
             disabled={!sid || running}
-            className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-medium px-4 py-1.5 rounded text-sm transition disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-1.5 rounded-lg transition disabled:opacity-50"
           >
             {running && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
-            {running ? 'Memproses...' : 'Jalankan Depresiasi'}
+            {running ? 'Memproses...' : 'Jalankan Penyusutan'}
           </button>
         </div>
       </div>
 
+      {/* Ringkasan */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-white border border-gray-100 rounded-xl p-4">
+          <p className="text-xs text-gray-400 uppercase font-semibold">Total Aset</p>
+          <p className="text-2xl font-bold text-gray-900">{assets.length}</p>
+        </div>
+        <div className="bg-white border border-gray-100 rounded-xl p-4">
+          <p className="text-xs text-gray-400 uppercase font-semibold">Nilai Buku Aktif</p>
+          <p className="text-2xl font-bold text-gray-900">Rp {fmt(totalBookValue)}</p>
+        </div>
+        <div className="bg-white border border-gray-100 rounded-xl p-4">
+          <p className="text-xs text-gray-400 uppercase font-semibold">Habis Susut</p>
+          <p className="text-2xl font-bold text-gray-900">{assets.filter((a) => a.status === 'fully_depreciated').length}</p>
+        </div>
+      </div>
+
       {/* Tabel Aset */}
-      <div className="bg-white border rounded-xl overflow-hidden shadow-sm">
-        <div className="p-4 border-b flex flex-wrap justify-between items-center gap-2">
-          <h2 className="font-semibold text-gray-800 text-base">Daftar Kepemilikan Aset</h2>
+      <div className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm">
+        <div className="p-4 border-b border-gray-100 flex flex-wrap justify-between items-center gap-2">
+          <h2 className="font-semibold text-gray-800 text-base">Daftar Aset</h2>
           <span className="text-xs text-gray-500 font-medium">
-            Total: {assets.length} aset · Nilai buku aktif: Rp {fmt(totalBookValue)}
+            {assets.length} aset pada entitas terpilih
           </span>
         </div>
         {loading ? (
-          <p className="p-6 text-sm text-gray-500">Memuat data aset...</p>
+          <p className="p-8 text-sm text-gray-400 text-center">Memuat data aset...</p>
         ) : assets.length === 0 ? (
-          <p className="p-6 text-sm text-gray-400 text-center">Belum ada aset terdaftar pada entitas ini.</p>
+          <div className="p-12 text-center text-gray-400">
+            <p className="text-sm">Belum ada aset terdaftar.</p>
+            <p className="text-xs mt-1">Klik "Tambah Aset Baru" untuk memulai.</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+              <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-100">
                 <tr>
-                  <th className="p-3">Kode & Nama</th>
+                  <th className="p-3">Aset</th>
                   <th className="p-3">Kategori</th>
-                  <th className="p-3">Kode Inventaris</th>
-                  <th className="p-3">Lokasi</th>
-                  <th className="p-3">Penanggung Jawab</th>
-                  <th className="p-3 text-center">Kondisi</th>
-                  <th className="p-3 text-center">Jumlah</th>
-                  <th className="p-3">Tipe Valuasi</th>
                   <th className="p-3 text-right">Harga Beli</th>
-                  <th className="p-3 text-right">Akum. Susut</th>
-                  <th className="p-3 text-right">Nilai Sekarang</th>
+                  <th className="p-3 text-right">Penyusutan</th>
+                  <th className="p-3 text-right">Nilai Buku</th>
                   <th className="p-3 text-center">Status</th>
                   <th className="p-3 text-center">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y text-gray-700">
+              <tbody className="divide-y divide-gray-50">
                 {assets.map((a) => {
                   const isSusut = !a.tipe_valuasi || a.tipe_valuasi === 'depresiasi';
                   const isNaik = a.tipe_valuasi === 'apresiasi';
@@ -295,11 +310,11 @@ export default function FixedAssetPage() {
                   );
 
                   return (
-                    <tr key={a.id} className="hover:bg-gray-50/80 transition">
+                    <tr key={a.id} className="hover:bg-gray-50/60 transition">
                       <td className="p-3">
                         <div className="font-medium text-gray-900">{a.nama_aset}</div>
                         <div className="text-xs text-gray-500 flex items-center gap-1.5">
-                          <span>{a.kode_aset}</span>
+                          <span className="font-mono">{a.kode_aset}</span>
                           {a.ref_table === 'tr_pembelian_ho_lainlain' && (
                             <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200">
                               Auto dari Pembelian
@@ -308,35 +323,7 @@ export default function FixedAssetPage() {
                         </div>
                       </td>
                       <td className="p-3 capitalize text-gray-600">{a.kategori || 'Lainnya'}</td>
-                      <td className="p-3 font-mono text-xs">{a.kode_inventaris || '-'}</td>
-                      <td className="p-3 text-xs">{a.lokasi || '-'}</td>
-                      <td className="p-3 text-xs">{a.penanggung_jawab || '-'}</td>
-                      <td className="p-3 text-center text-xs capitalize">{a.kondisi ? String(a.kondisi).replace('_', ' ') : '-'}</td>
-                      <td className="p-3 text-center text-xs">{a.jumlah ?? 1}</td>
-                      <td className="p-3">
-                        {isSusut && (
-                          a.umur_bulan && Number(a.umur_bulan) > 0 ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                              Susut ({a.umur_bulan} bln)
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300">
-                              ⚠️ Belum Diatur
-                            </span>
-                          )
-                        )}
-                        {isNaik && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">
-                            Apresiasi / Naik
-                          </span>
-                        )}
-                        {a.tipe_valuasi === 'tetap' && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
-                            Nilai Tetap
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-3 text-right font-medium">{fmt(a.harga_perolehan)}</td>
+                      <td className="p-3 text-right font-medium text-gray-700">{fmt(a.harga_perolehan)}</td>
                       <td className="p-3 text-right text-gray-500">
                         {isSusut ? fmt(a.akumulasi_depresiasi) : '-'}
                       </td>
@@ -360,7 +347,7 @@ export default function FixedAssetPage() {
                                   ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300 font-semibold shadow-xs'
                                   : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
                               }`}
-                              title="Atur / Edit parameter aset"
+                              title="Atur parameter aset"
                             >
                               <Pencil className="h-3 w-3" />
                               {(!a.umur_bulan || Number(a.umur_bulan) <= 0) && isSusut ? 'Atur Umur' : 'Edit'}
@@ -368,15 +355,15 @@ export default function FixedAssetPage() {
                             {isNaik && (
                               <button
                                 onClick={() => handleOpenRevalue(a)}
-                                className="bg-amber-500 hover:bg-amber-600 text-white text-xs px-2.5 py-1 rounded transition cursor-pointer"
+                                className="bg-amber-500 hover:bg-amber-600 text-white text-xs px-2.5 py-1 rounded-lg transition cursor-pointer"
                               >
-                                Update Harga Pasar
+                                Nilai Pasar
                               </button>
                             )}
                             <button
                               onClick={() => handleOpenDispose(a)}
-                              className="inline-flex items-center gap-1 bg-gray-100 hover:bg-red-50 text-red-600 border border-gray-200 hover:border-red-200 text-xs px-2.5 py-1 rounded transition cursor-pointer"
-                              title="Lepas / jual aset"
+                              className="inline-flex items-center gap-1 bg-gray-100 hover:bg-red-50 text-red-600 border border-gray-200 hover:border-red-200 text-xs px-2.5 py-1 rounded-lg transition cursor-pointer"
+                              title="Lepas aset"
                             >
                               <Trash2 className="h-3 w-3" />
                               Lepas
@@ -393,22 +380,49 @@ export default function FixedAssetPage() {
         )}
       </div>
 
-      {/* Modal Revaluasi Nilai Pasar */}
+      {/* Modal Tambah Aset Baru */}
+      <CreateAssetModal
+        isOpen={createModal.open}
+        onClose={() => setCreateModal({ open: false, asset: null })}
+        onSuccess={() => {
+          setCreateModal({ open: false, asset: null });
+          showSuccess('Aset baru berhasil ditambahkan.');
+          load();
+        }}
+        selectedSettingId={sid ? Number(sid) : null}
+        settingName={settings.find((s) => String(s.id) === sid)?.nama_perusahaan}
+        accounts={accounts}
+      />
+
+      {/* Modal Edit */}
+      <EditAssetModal
+        isOpen={editModal.open}
+        onClose={() => setEditModal({ open: false, asset: null })}
+        onSuccess={() => {
+          setEditModal({ open: false, asset: null });
+          showSuccess('Parameter aset diperbarui.');
+          load();
+        }}
+        asset={editModal.asset}
+        accounts={accounts}
+      />
+
+      {/* Modal Revaluasi */}
       {revalueModal.open && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-5 space-y-4">
-            <h3 className="text-lg font-bold text-gray-900">Update Nilai Pasar (Revaluasi)</h3>
+            <h3 className="text-lg font-bold text-gray-900">Nilai Pasar Baru</h3>
             <p className="text-sm text-gray-600">
-              Aset: <strong className="text-gray-800">{revalueModal.asset?.nama_aset}</strong> ({revalueModal.asset?.kode_aset})
+              Aset: <strong className="text-gray-800">{revalueModal.asset?.nama_aset}</strong>
             </p>
             <form onSubmit={submitRevalue} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Harga Beli Awal (Rp)</label>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Harga Beli Awal</label>
                 <input
                   type="text"
                   disabled
                   value={fmt(revalueModal.asset?.harga_perolehan)}
-                  className="bg-gray-100 border border-gray-300 rounded px-3 py-1.5 text-sm w-full text-gray-500 font-medium"
+                  className="bg-gray-100 border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-full text-gray-500 font-medium"
                 />
               </div>
               <div>
@@ -420,36 +434,33 @@ export default function FixedAssetPage() {
                   step="any"
                   value={revalueModal.nilai_baru}
                   onChange={(e) => setRevalueModal({ ...revalueModal, nilai_baru: e.target.value })}
-                  className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full font-semibold"
-                  placeholder="Masukkan estimasi harga pasar terkini"
+                  className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-full font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  placeholder="0"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Catatan / Alasan Penyesuaian</label>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Catatan</label>
                 <textarea
                   rows="2"
                   value={revalueModal.catatan}
                   onChange={(e) => setRevalueModal({ ...revalueModal, catatan: e.target.value })}
-                  placeholder="Misal: Penyesuaian harga Antam per gram hari ini"
-                  className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full"
+                  className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-full focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  placeholder="Alasan penyesuaian nilai"
                 />
               </div>
-              <p className="text-xs text-gray-500">
-                Selisih akan otomatis dijurnal: kenaikan ke Surplus Revaluasi, penurunan memakai surplus terlebih dahulu.
-              </p>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setRevalueModal({ open: false, asset: null, nilai_baru: '', catatan: '' })}
-                  className="px-4 py-1.5 rounded text-sm text-gray-600 hover:bg-gray-100 transition cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg text-sm text-gray-600 hover:bg-gray-100 transition"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="bg-amber-600 hover:bg-amber-700 text-white font-medium px-4 py-1.5 rounded text-sm transition cursor-pointer"
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-1.5 rounded-lg transition"
                 >
-                  Simpan Nilai Baru
+                  Simpan
                 </button>
               </div>
             </form>
@@ -457,13 +468,13 @@ export default function FixedAssetPage() {
         </div>
       )}
 
-      {/* Modal Pelepasan Aset */}
+      {/* Modal Pelepasan */}
       {disposeModal.open && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-5 space-y-4">
-            <h3 className="text-lg font-bold text-gray-900">Lepas / Jual Aset</h3>
+            <h3 className="text-lg font-bold text-gray-900">Lepas Aset</h3>
             <p className="text-sm text-gray-600">
-              Aset: <strong className="text-gray-800">{disposeModal.asset?.nama_aset}</strong> ({disposeModal.asset?.kode_aset})
+              Aset: <strong className="text-gray-800">{disposeModal.asset?.nama_aset}</strong>
             </p>
             <p className="text-xs text-gray-500">
               Nilai buku saat ini: Rp {fmt(disposeModal.asset?.nilai_buku)}
@@ -476,7 +487,7 @@ export default function FixedAssetPage() {
                   required
                   value={disposeModal.tanggal}
                   onChange={(e) => setDisposeModal({ ...disposeModal, tanggal: e.target.value })}
-                  className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full"
+                  className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-full focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
               <div>
@@ -487,8 +498,8 @@ export default function FixedAssetPage() {
                   step="any"
                   value={disposeModal.nilai_disposal}
                   onChange={(e) => setDisposeModal({ ...disposeModal, nilai_disposal: e.target.value })}
-                  className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full font-semibold"
-                  placeholder="0 jika aset dihapuskan"
+                  className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-full font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  placeholder="0"
                 />
               </div>
               <div>
@@ -498,21 +509,21 @@ export default function FixedAssetPage() {
                   required
                   value={disposeModal.reason}
                   onChange={(e) => setDisposeModal({ ...disposeModal, reason: e.target.value })}
-                  placeholder="Misal: Dijual ke pihak ketiga / rusak berat"
-                  className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full"
+                  className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-full focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  placeholder="Misal: Dijual / rusak berat"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setDisposeModal({ open: false, asset: null, tanggal: '', nilai_disposal: '', reason: '' })}
-                  className="px-4 py-1.5 rounded text-sm text-gray-600 hover:bg-gray-100 transition cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg text-sm text-gray-600 hover:bg-gray-100 transition"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-1.5 rounded text-sm transition cursor-pointer"
+                  className="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-1.5 rounded-lg transition"
                 >
                   Proses Pelepasan
                 </button>
@@ -521,18 +532,6 @@ export default function FixedAssetPage() {
           </div>
         </div>
       )}
-
-      {/* Modal Edit / Atur Parameter Aset */}
-      <EditAssetModal
-        isOpen={editModal.open}
-        onClose={() => setEditModal({ open: false, asset: null })}
-        onSuccess={() => {
-          setSuccess(`Parameter aset ${editModal.asset?.nama_aset} berhasil diperbarui.`);
-          load();
-        }}
-        asset={editModal.asset}
-        accounts={accounts}
-      />
     </div>
   );
 }
