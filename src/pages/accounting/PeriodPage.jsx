@@ -30,6 +30,15 @@ const ACTION_CONFIG = {
     confirmLabel: 'Posting Jurnal Penutup',
     confirmClass: 'bg-amber-600 hover:bg-amber-700',
   },
+  'close-year': {
+    title: 'Tutup Tahun Buku',
+    description: 'Tutup tahun akan menutup seluruh periode tahun buku dan membuka Januari tahun berikutnya. Jurnal Penutup harus sudah diposting terlebih dahulu.',
+    label: 'Catatan tutup tahun (opsional)',
+    placeholder: 'Contoh: Tutup tahun buku 2026 setelah review',
+    required: false,
+    confirmLabel: 'Tutup Tahun',
+    confirmClass: 'bg-red-600 hover:bg-red-700',
+  },
   reopen: {
     title: 'Reopen Periode',
     description: 'Periode akan dibuka kembali agar dapat menerima koreksi. Tindakan ini membutuhkan alasan dan mengikuti aturan two-man rule.',
@@ -135,6 +144,8 @@ export default function PeriodPage() {
         response = await accountingService.postClosingEntries(action.period.id, { catatan: text || null });
       } else if (action.type === 'reopen') {
         response = await accountingService.reopenPeriod(action.period.id, { reason: text });
+      } else if (action.type === 'close-year') {
+        response = await accountingService.closeYear(action.period.id, { catatan: text || null });
       }
 
       setAction(null);
@@ -174,7 +185,8 @@ export default function PeriodPage() {
 
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
         Periode <b>tidak dibuat otomatis</b> saat posting. Buka periode terlebih dahulu di halaman ini.
-        Penutupan harus berurutan dari periode paling awal yang masih open.
+        Penutupan harus berurutan dari periode paling awal yang masih open. Untuk Desember, posting
+        <b> Jurnal Penutup</b> terlebih dahulu, lalu jalankan <b>Tutup Tahun</b>.
       </div>
 
       <form onSubmit={submit} className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
@@ -233,16 +245,27 @@ export default function PeriodPage() {
                   </td>
                   <td className="p-3">{period.closed_at || '-'}</td>
                   <td className="p-3 text-center space-x-2">
-                    {period.status === 'open' && (
+                    {period.status === 'open' && Number(period.bulan) !== 12 && (
                       <button type="button" onClick={() => openAction('close', period)}
                         disabled={saving || hasEarlierOpenPeriod(period)}
                         title={hasEarlierOpenPeriod(period) ? 'Tutup periode secara berurutan dari periode paling awal' : 'Tutup periode'}
                         className="text-xs font-medium text-red-600 hover:underline disabled:opacity-40 disabled:cursor-not-allowed">Tutup</button>
                     )}
                     {period.status === 'open' && (Number(period.bulan) === 12 || String(period.kode_periode ?? '').endsWith('12')) && (
-                      <button type="button" onClick={() => openAction('closing', period)} disabled={saving}
-                        title="Nolkan akun pendapatan/beban tahun buku dan pindahkan laba ke Laba Ditahan"
-                        className="text-xs font-medium text-amber-700 hover:underline disabled:opacity-50">Jurnal Penutup</button>
+                      <button type="button" onClick={() => openAction('closing', period)}
+                        disabled={saving || hasEarlierOpenPeriod(period)}
+                        title={hasEarlierOpenPeriod(period)
+                          ? 'Tutup periode Januari–November terlebih dahulu'
+                          : 'Nolkan akun pendapatan/beban tahun buku dan pindahkan laba ke Laba Ditahan'}
+                        className="text-xs font-medium text-amber-700 hover:underline disabled:opacity-40 disabled:cursor-not-allowed">Jurnal Penutup</button>
+                    )}
+                    {period.status === 'open' && (Number(period.bulan) === 12 || String(period.kode_periode ?? '').endsWith('12')) && (
+                      <button type="button" onClick={() => openAction('close-year', period)}
+                        disabled={saving || hasEarlierOpenPeriod(period)}
+                        title={hasEarlierOpenPeriod(period)
+                          ? 'Tutup periode Januari–November terlebih dahulu'
+                          : 'Tutup seluruh periode tahun buku dan buka Januari tahun berikutnya'}
+                        className="text-xs font-medium text-red-700 hover:underline disabled:opacity-40 disabled:cursor-not-allowed">Tutup Tahun</button>
                     )}
                     {period.status === 'closed' && (
                       <button type="button" onClick={() => openAction('reopen', period)}
