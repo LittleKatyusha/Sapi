@@ -35,11 +35,11 @@ export default function AuditTrailPage() {
       });
       if (params.user_id) params.user_id = Number(params.user_id);
       const response = await accountingService.getAuditLogs(params);
-      setLogs(response?.data ?? []);
+      setLogs(response?.data?.data ?? []);
       setMeta({
-        current_page: Number(response?.current_page || nextPage),
-        last_page: Number(response?.last_page || 1),
-        total: Number(response?.total || 0),
+        current_page: Number(response?.data?.current_page || nextPage),
+        last_page: Number(response?.data?.last_page || 1),
+        total: Number(response?.data?.total || 0),
       });
       setPage(nextPage);
     } catch (exception) {

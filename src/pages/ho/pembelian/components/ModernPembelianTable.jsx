@@ -668,7 +668,7 @@ const ModernPembelianTable = ({
                       <td className="px-4 py-3.5 text-right">
                         <div className="text-sm font-semibold text-gray-900">{formatCurrency(row.biaya_total)}</div>
                         <div className="text-xs text-gray-500 mt-0.5">
-                          {formatCurrency((parseFloat(row.biaya_total) || 0) + (parseFloat(row.biaya_lain) || 0) + (parseFloat(row.biaya_truk) || 0))} total
+                          {formatCurrency(parseFloat(row.biaya_total) || 0)} total
                         </div>
                       </td>
                       <td className="px-4 py-3.5">

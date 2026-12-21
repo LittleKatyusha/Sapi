@@ -736,8 +736,8 @@ const AddEditPembelianPage = () => {
     const grandTotalJual = useMemo(() => {
         const biayaTruck = parseFloat(headerData.biayaTruck) || 0;
         const biayaLain = parseFloat(headerData.biayaLain) || 0;
-        return totalHargaJualDetail + biayaTruck + biayaLain;
-    }, [totalHargaJualDetail, headerData.biayaTruck, headerData.biayaLain]);
+        return totalHargaBeliDetail + biayaTruck + biayaLain;
+    }, [totalHargaBeliDetail, headerData.biayaTruck, headerData.biayaLain]);
 
     const grandTotalBeli = useMemo(() => {
         const biayaTruck = parseFloat(headerData.biayaTruck) || 0;
