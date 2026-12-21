@@ -288,19 +288,19 @@ export default function FixedAssetPage() {
           <div className="overflow-x-auto">
             <table className="w-full table-fixed text-sm text-left border-collapse">
               <colgroup>
-                <col style="width: 22%" />
-                <col style="width: 10%" />
-                <col style="width: 9%" />
-                <col style="width: 10%" />
-                <col style="width: 11%" />
-                <col style="width: 6%" />
-                <col style="width: 4%" />
-                <col style="width: 8%" />
-                <col style="width: 10%" />
-                <col style="width: 10%" />
-                <col style="width: 10%" />
-                <col style="width: 9%" />
-                <col style="width: 10%" />
+                <col style={{ width: '22%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '9%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '11%' }} />
+                <col style={{ width: '6%' }} />
+                <col style={{ width: '4%' }} />
+                <col style={{ width: '8%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '9%' }} />
+                <col style={{ width: '10%' }} />
               </colgroup>
               <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-100 sticky top-0 z-10">
                 <tr>
