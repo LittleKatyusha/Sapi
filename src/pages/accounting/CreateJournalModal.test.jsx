@@ -1,6 +1,5 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import CreateJournalModal from './CreateJournalModal';
-import accountingService from '../../services/accountingService';
 
 jest.mock('../../services/accountingService');
 
@@ -25,7 +24,7 @@ describe('CreateJournalModal', () => {
         accounts={mockAccounts}
       />
     );
-    expect(container.firstChild).toBeNull();
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('renders correctly when open with proper account options', () => {

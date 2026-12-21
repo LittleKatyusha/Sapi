@@ -22,6 +22,14 @@ export const JOURNAL_FILTER_TYPES = [
 const JOURNAL_TYPE_OPTIONS = JOURNAL_TYPES.map((tipe) => ({ value: tipe, label: tipe }));
 
 const emptyLine = () => ({ coa_id: '', debit: 0, credit: 0, keterangan: '' });
+
+const createIdempotencyKey = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `MANUAL-${crypto.randomUUID()}`;
+  }
+  return `MANUAL-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+};
+
 const emptyForm = () => ({
   tanggal: new Date().toISOString().slice(0, 10),
   tipe_jurnal: 'MEMORIAL',
@@ -42,11 +50,13 @@ export default function CreateJournalModal({
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey);
 
   useEffect(() => {
     if (isOpen) {
       setError('');
       setForm(emptyForm());
+      setIdempotencyKey(createIdempotencyKey());
     }
   }, [isOpen]);
 
@@ -116,6 +126,7 @@ export default function CreateJournalModal({
       setError('');
       await accountingService.createJournal({
         setting_id: Number(selectedSettingId),
+        idempotency_key: idempotencyKey,
         tanggal: form.tanggal,
         tipe_jurnal: form.tipe_jurnal,
         keterangan: form.keterangan || null,
