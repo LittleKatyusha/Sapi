@@ -253,7 +253,7 @@ describe('TrialBalancePage', () => {
       expect(screen.getByText('PT Ternak Jaya (HO)')).toBeInTheDocument();
     });
 
-    expect(screen.getByRole('combobox')).toBeInTheDocument();
+    expect(screen.getAllByRole('combobox')).toHaveLength(2);
   });
 
   it('memuat neraca saldo dengan setting_id entitas terpilih', async () => {
@@ -286,7 +286,7 @@ describe('TrialBalancePage', () => {
       expect(screen.getByText('PT Ternak Jaya (HO)')).toBeInTheDocument();
     });
 
-    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 });
+    fireEvent.keyDown(screen.getAllByRole('combobox')[0], { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 });
     fireEvent.click(await screen.findByRole('option', { name: /Semua Entitas \(Konsolidasi\)/ }));
 
     fireEvent.click(screen.getByRole('button', { name: /Tampilkan/i }));

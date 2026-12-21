@@ -30,6 +30,11 @@ import {
 
 const today = new Date().toISOString().slice(0, 10);
 
+const MODE_OPTIONS = [
+  { value: 'balance', label: 'Saldo per Tanggal' },
+  { value: 'mutation', label: 'Mutasi Periode' },
+];
+
 const triggerDownload = (blob, filename) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -74,6 +79,8 @@ export default function TrialBalancePage() {
   // tidak terpotong dan bisa direkonsiliasi ke Neraca.
   const [tanggalFrom, setTanggalFrom] = useState('');
   const [tanggalTo, setTanggalTo] = useState(today);
+  // P1-01: pisahkan mode saldo per tanggal vs mutasi periode.
+  const [mode, setMode] = useState('balance');
   // Kertas kerja: pisahkan saldo awal, mutasi transaksi, jurnal penyesuaian,
   // NSD, serta kolom Laba Rugi / Neraca.
   const [worksheet, setWorksheet] = useState(false);
@@ -136,6 +143,7 @@ export default function TrialBalancePage() {
         setting_id: settingId === 'all' ? 'all' : Number(settingId),
         tanggal_from: tanggalFrom || undefined,
         tanggal_to: tanggalTo || undefined,
+        mode: nextWorksheet ? undefined : mode,
         worksheet: nextWorksheet || undefined,
         include_closing: nextWorksheet && nextIncludeClosing ? 1 : undefined,
       };
@@ -145,6 +153,7 @@ export default function TrialBalancePage() {
         settingId,
         tanggalFrom,
         tanggalTo,
+        mode,
         worksheet: nextWorksheet,
         includeClosing: nextWorksheet && nextIncludeClosing,
       });
@@ -165,7 +174,7 @@ export default function TrialBalancePage() {
   };
 
 
-  const activeParams = reportParams ?? { settingId, tanggalFrom, tanggalTo, worksheet, includeClosing };
+  const activeParams = reportParams ?? { settingId, tanggalFrom, tanggalTo, mode, worksheet, includeClosing };
   const activeSettingId = activeParams.settingId ?? settingId;
   const entityLabel =
     activeSettingId === 'all'
@@ -221,6 +230,7 @@ export default function TrialBalancePage() {
     setting_id: activeSettingId === 'all' ? 'all' : Number(activeSettingId),
     tanggal_from: activeParams.tanggalFrom || undefined,
     tanggal_to: activeParams.tanggalTo || undefined,
+    mode: reportParams?.worksheet ? undefined : activeParams.mode,
     worksheet: reportParams?.worksheet || undefined,
     include_closing: reportParams?.worksheet && reportParams?.includeClosing ? 1 : undefined,
   });
@@ -358,7 +368,7 @@ export default function TrialBalancePage() {
 
 
       <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-4 md:items-end">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-5 md:items-end">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Entitas Akunting</label>
             <SearchableSelect
@@ -372,6 +382,19 @@ export default function TrialBalancePage() {
               className="text-sm"
             />
           </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Mode Laporan</label>
+            <SearchableSelect
+              options={MODE_OPTIONS}
+              value={mode}
+              onChange={(val) => setMode(val || 'balance')}
+              placeholder="Pilih mode"
+              isSearchable={false}
+              isClearable={false}
+              accentColor="blue"
+              className="text-sm"
+            />
+          </div>
           <label className="text-sm text-gray-700">
             Dari Tanggal
             <input
@@ -380,6 +403,7 @@ export default function TrialBalancePage() {
               onChange={(e) => setTanggalFrom(e.target.value)}
               className="mt-1 w-full rounded-lg border p-2"
             />
+            {mode === 'balance' && <span className="mt-1 block text-[11px] text-gray-400">Diabaikan pada mode saldo per tanggal.</span>}
           </label>
           <label className="text-sm text-gray-700">
             Sampai Tanggal
@@ -503,10 +527,18 @@ export default function TrialBalancePage() {
         <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
           <div className="flex flex-col gap-3 border-b border-gray-200 bg-gray-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-gray-800">Neraca Saldo</h2>
+              <h2 className="text-sm font-semibold text-gray-800">
+                {report.mode === 'mutation' ? 'Mutasi Periode' : 'Neraca Saldo per Tanggal'}
+              </h2>
               <p className="mt-0.5 text-xs text-gray-500">
-                {entityLabel} · Periode <span className="font-medium">{report.tanggal_from || 'awal'}</span> s/d{' '}
-                <span className="font-medium">{report.tanggal_to || 'kini'}</span> · {accounts.length} akun
+                {entityLabel} ·{' '}
+                {report.mode === 'mutation' ? (
+                  <>Periode <span className="font-medium">{report.tanggal_from || 'awal'}</span> s/d{' '}
+                    <span className="font-medium">{report.tanggal_to || 'kini'}</span></>
+                ) : (
+                  <>Saldo per <span className="font-medium">{report.tanggal_to || 'kini'}</span></>
+                )}{' '}
+                · {accounts.length} akun
               </p>
             </div>
             {hiddenCount > 0 && (
@@ -630,7 +662,7 @@ export default function TrialBalancePage() {
         account={selectedAccount}
         settingId={activeSettingId}
         settingName={entityLabel}
-        tanggalFrom={activeParams.tanggalFrom ?? tanggalFrom}
+        tanggalFrom={activeParams.mode === "balance" ? "" : (activeParams.tanggalFrom ?? tanggalFrom)}
         tanggalTo={activeParams.tanggalTo ?? tanggalTo}
       />
 
@@ -642,7 +674,7 @@ export default function TrialBalancePage() {
         }}
         settingId={activeSettingId}
         settingName={entityLabel}
-        tanggalFrom={activeParams.tanggalFrom ?? tanggalFrom}
+        tanggalFrom={activeParams.mode === "balance" ? "" : (activeParams.tanggalFrom ?? tanggalFrom)}
         tanggalTo={activeParams.tanggalTo ?? tanggalTo}
         account={adjustmentAccount}
         adjustmentLabels={ADJUSTMENT_TYPE_LABELS}
