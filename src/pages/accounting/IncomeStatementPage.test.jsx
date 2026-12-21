@@ -102,6 +102,35 @@ describe('IncomeStatementPage', () => {
     expect(screen.getByRole('button', { name: /Unduh Excel/i })).toBeInTheDocument();
   });
 
+  it('shows a tie-out warning when periodic HPP differs from GL', async () => {
+    accountingService.getIncomeStatement.mockResolvedValueOnce({
+      data: {
+        ...mockReport,
+        cogs: {
+          ...mockReport.cogs,
+          reconciliation: {
+            gl_total: 60000000,
+            periodic_total: 58000000,
+            variance: 2000000,
+            is_reconciled: false,
+          },
+        },
+      },
+    });
+
+    render(<IncomeStatementPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/PT Ternak Jaya/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Tampilkan/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('HPP periodik belum tie-out dengan GL')).toBeInTheDocument();
+    });
+  });
+
   it('triggers PDF download when Unduh PDF is clicked', async () => {
     render(<IncomeStatementPage />);
 

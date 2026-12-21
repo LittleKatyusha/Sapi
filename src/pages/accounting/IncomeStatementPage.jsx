@@ -276,6 +276,20 @@ export default function IncomeStatementPage() {
             </div>
           </section>
 
+          {cogs.reconciliation && !cogs.reconciliation.is_reconciled && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <div className="font-semibold">HPP periodik belum tie-out dengan GL</div>
+              <div className="mt-1">
+                HPP GL: {formatNumber(cogs.reconciliation.gl_total)} · HPP periodik
+                (awal + pembelian − akhir): {formatNumber(cogs.reconciliation.periodic_total)} · selisih:{' '}
+                {formatNumber(cogs.reconciliation.variance)}
+              </div>
+              <div className="mt-1 text-xs text-amber-700">
+                Posting jurnal period-end persediaan atau koreksi HPP sebelum menerbitkan laporan.
+              </div>
+            </div>
+          )}
+
           <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
             <div className="border-b bg-gray-50 px-4 py-3">
               <h2 className="text-sm font-semibold text-gray-800">Laporan Laba Rugi</h2>
