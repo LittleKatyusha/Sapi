@@ -3,10 +3,15 @@ import accountingService from '../../services/accountingService';
 import SearchableSelect from '../../components/shared/SearchableSelect';
 import BaseModal from '../../components/shared/modals/BaseModal';
 
-const today = new Date().toISOString().slice(0, 10);
-const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-  .toISOString()
-  .slice(0, 10);
+const journalStatusClass = (status) => {
+  switch (status) {
+    case 'posted': return 'bg-emerald-100 text-emerald-700';
+    case 'void': return 'bg-red-100 text-red-700';
+    case 'submitted': return 'bg-blue-100 text-blue-700';
+    case 'draft': return 'bg-yellow-100 text-yellow-700';
+    default: return 'bg-gray-100 text-gray-600';
+  }
+};
 
 const triggerDownload = (blob, filename) => {
   const url = URL.createObjectURL(blob);
@@ -19,23 +24,13 @@ const triggerDownload = (blob, filename) => {
   URL.revokeObjectURL(url);
 };
 
-const journalStatusClass = (status) => {
-  switch (status) {
-    case 'posted': return 'bg-emerald-100 text-emerald-700';
-    case 'void': return 'bg-red-100 text-red-700';
-    case 'submitted': return 'bg-blue-100 text-blue-700';
-    case 'draft': return 'bg-yellow-100 text-yellow-700';
-    default: return 'bg-gray-100 text-gray-600';
-  }
-};
-
 export default function LedgerPage() {
   const [settings, setSettings] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [settingId, setSettingId] = useState('');
   const [coaId, setCoaId] = useState('');
-  const [tanggalFrom, setTanggalFrom] = useState(monthStart);
-  const [tanggalTo, setTanggalTo] = useState(today);
+  const [tanggalFrom, setTanggalFrom] = useState('');
+  const [tanggalTo, setTanggalTo] = useState('');
   const [nomorJurnal, setNomorJurnal] = useState('');
   const [refTable, setRefTable] = useState('');
   const [refId, setRefId] = useState('');
@@ -241,11 +236,11 @@ export default function LedgerPage() {
           />
         </label>
         <label className="text-sm text-gray-700">
-          Referensi Tabel
+          Referensi Tabel (opsional)
           <input
             value={refTable}
             onChange={(e) => setRefTable(e.target.value)}
-            placeholder="Contoh: tr_po_rph"
+            placeholder="Opsional, mis. tr_po_rph"
             className="mt-1 w-full rounded-lg border p-2"
           />
         </label>
