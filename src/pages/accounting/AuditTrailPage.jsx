@@ -11,6 +11,23 @@ const formatJson = (value) => {
   }
 };
 
+/**
+ * API audit log memakai ApiController::sendResponse(), sehingga payload
+ * aktual berbentuk { status, data: { data: [...], current_page, ... } }.
+ * Test/legacy caller dapat mengirim { data: [...], current_page, ... }.
+ */
+const normalizeAuditLogResponse = (response) => {
+  const payload = response?.data;
+  const paginator = payload && !Array.isArray(payload) && Array.isArray(payload.data)
+    ? payload
+    : response;
+  const rows = Array.isArray(payload)
+    ? payload
+    : (Array.isArray(paginator?.data) ? paginator.data : []);
+
+  return { rows, meta: paginator ?? {} };
+};
+
 export default function AuditTrailPage() {
   const [filters, setFilters] = useState({
     action: '',
@@ -35,11 +52,12 @@ export default function AuditTrailPage() {
       });
       if (params.user_id) params.user_id = Number(params.user_id);
       const response = await accountingService.getAuditLogs(params);
-      setLogs(response?.data ?? []);
+      const { rows, meta: paginator } = normalizeAuditLogResponse(response);
+      setLogs(rows);
       setMeta({
-        current_page: Number(response?.current_page || nextPage),
-        last_page: Number(response?.last_page || 1),
-        total: Number(response?.total || 0),
+        current_page: Number(paginator?.current_page || nextPage),
+        last_page: Number(paginator?.last_page || 1),
+        total: Number(paginator?.total || 0),
       });
       setPage(nextPage);
     } catch (exception) {
