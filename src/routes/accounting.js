@@ -15,7 +15,6 @@ const AssetOpnamePage = lazy(() => import('../pages/accounting/AssetOpnamePage')
 const SuppliesOpnamePage = lazy(() => import('../pages/accounting/SuppliesOpnamePage'));
 const SuppliesStockCardPage = lazy(() => import('../pages/accounting/SuppliesStockCardPage'));
 const SuppliesReconciliationPage = lazy(() => import('../pages/accounting/SuppliesReconciliationPage'));
-const InventoryNrvPage = lazy(() => import('../pages/accounting/InventoryNrvPage'));
 const PrepaidRetributionPage = lazy(() => import('../pages/accounting/PrepaidRetributionPage'));
 const LoanPage = lazy(() => import('../pages/accounting/LoanPage'));
 const ReceivablePage = lazy(() => import('../pages/accounting/ReceivablePage'));
@@ -68,7 +67,6 @@ export const accountingRoutes = [
   { path: '/akuntansi/opname-perlengkapan', element: <SuppliesOpnamePage /> },
   { path: '/akuntansi/kartu-stok-perlengkapan', element: <SuppliesStockCardPage /> },
   { path: '/akuntansi/rekonsiliasi-perlengkapan', element: <SuppliesReconciliationPage /> },
-  { path: '/akuntansi/penilaian-nrv', element: <InventoryNrvPage /> },
   { path: '/akuntansi/retribusi-dibayar-dimuka', element: <PrepaidRetributionPage /> },
   { path: '/akuntansi/pinjaman', element: <LoanPage /> },
   { path: '/akuntansi/piutang', element: <ReceivablePage /> },

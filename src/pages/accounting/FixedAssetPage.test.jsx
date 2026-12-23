@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import FixedAssetPage from './FixedAssetPage';
 import accountingService from '../../services/accountingService';
 
@@ -73,11 +73,11 @@ describe('FixedAssetPage', () => {
   it('renders fixed assets list and summary', async () => {
     render(<FixedAssetPage />);
 
-    expect(await screen.findByText('Manajemen Aset (Aset Tetap & Investasi)')).toBeInTheDocument();
+    expect(await screen.findByText('Manajemen Aset')).toBeInTheDocument();
     expect(await screen.findByText('Toyota Hilux')).toBeInTheDocument();
     expect(await screen.findByText('Emas Batangan')).toBeInTheDocument();
     expect(await screen.findByText('Mesin Chopper Pakan')).toBeInTheDocument();
-    expect(screen.getByText(/Total: 3 aset/)).toBeInTheDocument();
+    expect(screen.getByText(/3 aset pada entitas terpilih/)).toBeInTheDocument();
     expect(screen.getByText(/Belum Diatur/)).toBeInTheDocument();
   });
 
@@ -88,34 +88,66 @@ describe('FixedAssetPage', () => {
     fireEvent.click(aturBtn);
 
     expect(screen.getByText('Atur Parameter & Umur Aset')).toBeInTheDocument();
-    expect(screen.getByText(/Masa manfaat aset belum diatur/)).toBeInTheDocument();
   });
 
   it('opens revaluation modal on button click for appreciation assets', async () => {
     render(<FixedAssetPage />);
 
-    const revalBtn = await screen.findByText('Update Harga Pasar');
+    const revalBtn = await screen.findByText('Nilai Pasar');
     fireEvent.click(revalBtn);
 
-    expect(screen.getByText('Update Nilai Pasar (Revaluasi)')).toBeInTheDocument();
+    expect(screen.getByText('Nilai Pasar Baru')).toBeInTheDocument();
   });
 
   it('opens disposal modal on lepas button click', async () => {
     render(<FixedAssetPage />);
 
-    const disposeButtons = await screen.findAllByTitle('Lepas / jual aset');
+    const disposeButtons = await screen.findAllByTitle('Lepas aset');
     fireEvent.click(disposeButtons[0]);
 
-    expect(screen.getByText('Lepas / Jual Aset')).toBeInTheDocument();
+    expect(screen.getByText('Lepas Aset')).toBeInTheDocument();
   });
 
-  it('does not offer manual asset creation (assets come from pembelian lain-lain)', async () => {
+  it('offers manual asset creation and purchase input', async () => {
     render(<FixedAssetPage />);
 
     expect(await screen.findByText('Input dari Pembelian Lain-Lain')).toBeInTheDocument();
-    expect(screen.queryByText('Tambah Aset Baru')).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/Aset baru otomatis dibuat dari menu Pembelian Lain-Lain/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText('Tambah Aset Baru')).toBeInTheDocument();
+  });
+
+  it('does not display another entity\'s assets when loading fails', async () => {
+    accountingService.getSettings.mockResolvedValue({ data: [...mockSettings, { id: 2, nama_perusahaan: 'RPH', entitas: 'RPH' }] });
+    accountingService.getAssets.mockImplementation(({ setting_id }) => setting_id === 1
+      ? Promise.resolve({ data: mockAssets })
+      : Promise.reject(new Error('Gagal memuat entitas')));
+    render(<FixedAssetPage />);
+    expect(await screen.findByText('Toyota Hilux')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '2' } });
+    expect(await screen.findByText('Gagal memuat entitas')).toBeInTheDocument();
+    expect(screen.queryByText('Toyota Hilux')).not.toBeInTheDocument();
+  });
+
+  it('defaults to previous month end and posts one asset or all assets', async () => {
+    accountingService.runDepreciation.mockResolvedValue({ data: { posted: 1, failed: [] } });
+    render(<FixedAssetPage />);
+    const button = await screen.findByRole('button', { name: 'Jalankan penyusutan Toyota Hilux' });
+    const now = new Date();
+    const previous = new Date(now.getFullYear(), now.getMonth(), 0);
+    const expected = `${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, '0')}-${String(previous.getDate()).padStart(2, '0')}`;
+    expect(screen.getByLabelText('Tanggal penyusutan')).toHaveValue(expected);
+    expect(screen.queryByRole('button', { name: 'Jalankan penyusutan Mesin Chopper Pakan' })).not.toBeInTheDocument();
+    fireEvent.click(button);
+    await waitFor(() => expect(accountingService.runDepreciation).toHaveBeenCalledWith({ setting_id: 1, tanggal: expected, asset_id: 1 }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Jalankan Penyusutan Semua Aset' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Jalankan Penyusutan Semua Aset' }));
+    await waitFor(() => expect(accountingService.runDepreciation).toHaveBeenLastCalledWith({ setting_id: 1, tanggal: expected }));
+  });
+
+  it('retains partial failures after refreshing assets', async () => {
+    accountingService.runDepreciation.mockResolvedValue({ data: { posted: 1, failed: [{ asset: 'Toyota Hilux', reason: 'Periode terkunci' }] } });
+    render(<FixedAssetPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Jalankan penyusutan Toyota Hilux' }));
+    await waitFor(() => expect(accountingService.getAssets).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(/1 jurnal diposting, 1 aset gagal: Toyota Hilux \(Periode terkunci\)/)).toBeInTheDocument();
   });
 });

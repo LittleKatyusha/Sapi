@@ -88,8 +88,8 @@ describe('IncomeStatementPage', () => {
     // Baris akun.
     expect(screen.getByText('Penjualan Sapi')).toBeInTheDocument();
     expect(screen.getByText('HPP')).toBeInTheDocument();
-    expect(screen.getByText('Persediaan Awal RPH')).toBeInTheDocument();
-    expect(screen.getByText('Persediaan Akhir RPH')).toBeInTheDocument();
+    expect(screen.getByText('Persediaan Awal')).toBeInTheDocument();
+    expect(screen.getByText('Persediaan Akhir')).toBeInTheDocument();
     expect(screen.getByText('Beban Listrik')).toBeInTheDocument();
 
     // Baris baku bernilai 0 tetap ditampilkan (0 ditulis 0) tanpa tombol Detail.

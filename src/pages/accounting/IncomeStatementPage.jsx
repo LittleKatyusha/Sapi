@@ -308,8 +308,8 @@ export default function IncomeStatementPage() {
 
                    {sectionRow('Harga Pokok Penjualan (HPP)')}
                    {accountRows(cogs.components, 'Beban')}
-                   {totalRow('Persediaan Awal RPH', cogs.persediaan_awal ?? 0, 'total')}
-                   {totalRow('Persediaan Akhir RPH', cogs.persediaan_akhir ?? 0, 'total')}
+                    {totalRow('Persediaan Awal', cogs.persediaan_awal ?? 0, 'total')}
+                    {totalRow('Persediaan Akhir', cogs.persediaan_akhir ?? 0, 'total')}
                    {totalRow('Total Harga Pokok Penjualan', cogs.total, 'subtotal')}
 
                   {sectionRow('Beban Operasional')}

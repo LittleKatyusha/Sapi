@@ -35,7 +35,6 @@ const MENU_SHORTCUTS = [
   { name: 'Pengaturan Akunting', path: '/akuntansi/setting', icon: Settings, desc: 'Konfigurasi entitas dan pemetaan akun' },
   { name: 'Periode Akunting', path: '/akuntansi/periode', icon: Calendar, desc: 'Pembukaan dan penutupan buku bulanan' },
   { name: 'Aset Tetap & Investasi', path: '/akuntansi/aset-tetap', icon: Building2, desc: 'Pencatatan aset susut (mobil/mesin) & apresiasi (emas/tanah)' },
-  { name: 'Penilaian NRV Persediaan', path: '/akuntansi/penilaian-nrv', icon: Scale, desc: 'Penilaian nilai realisasi neto persediaan' },
   { name: 'Piutang & ECL', path: '/akuntansi/piutang', icon: Wallet, desc: 'Penyisihan kerugian kredit ekspektasian' },
 ];
 
@@ -521,12 +520,12 @@ export default function AccountingGuidePage() {
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <article className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-              <h3 className="font-bold">NRV Persediaan</h3>
-              <p className="mt-2">NRV adalah estimasi harga jual normal dikurangi biaya penyelesaian dan biaya penjualan.</p>
+              <h3 className="font-bold">NRV Perlengkapan</h3>
+              <p className="mt-2">NRV adalah estimasi harga jual normal dikurangi biaya penyelesaian dan biaya penjualan. Untuk perlengkapan, gunakan <b>Akuntansi → Kartu Stok Perlengkapan</b> lalu ikon <b>⬇ NRV</b> pada barang.</p>
               <pre className="mt-3 overflow-x-auto rounded bg-white p-3 text-xs">NRV = harga jual estimasian - biaya penyelesaian - biaya penjualan{`\n`}Nilai persediaan = terendah(biaya, NRV)</pre>
-              <ol className="mt-3 list-decimal space-y-1 pl-5"><li>Buka <b>Akuntansi → Penilaian NRV Persediaan</b>.</li><li>Pilih entitas, kelompok, tanggal, dan item.</li><li>Isi harga jual, biaya penyelesaian, biaya penjualan, serta dasar bukti.</li><li>Simpan draft; reviewer memeriksa bukti dan snapshot biaya.</li><li>Klik <b>Setujui & Posting</b>. Jurnal hanya terbentuk jika NRV di bawah biaya.</li></ol>
-              <div className="mt-3 rounded bg-white p-3 text-xs"><b>Penurunan:</b><br />Dr Beban Penurunan Nilai Persediaan<br />Cr Persediaan terkait</div>
-              <p className="mt-3 text-xs">Penilaian NRV wajib setiap akhir periode. Jika NRV tidak lebih rendah dari biaya, tetap simpan penilaian dan bukti, tanpa jurnal.</p>
+              <ol className="mt-3 list-decimal space-y-1 pl-5"><li>Buka <b>Kartu Stok Perlengkapan</b>.</li><li>Pilih barang dan klik ikon <b>NRV</b>.</li><li>Isi NRV per unit dan catatan dasar penilaian.</li><li>Klik <b>Posting</b>. Jurnal hanya terbentuk bila NRV di bawah biaya.</li></ol>
+              <div className="mt-3 rounded bg-white p-3 text-xs"><b>Penurunan:</b><br />Dr Beban Penurunan Nilai Perlengkapan `6298`<br />Cr Persediaan Perlengkapan `1180`</div>
+              <p className="mt-3 text-xs">Halaman <b>Penilaian NRV Persediaan</b> tingkat item telah disembunyikan. NRV perlengkapan tetap dapat dipakai dari <b>Kartu Stok Perlengkapan</b>.</p>
             </article>
             <article className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950">
               <h3 className="font-bold">ECL Piutang</h3>

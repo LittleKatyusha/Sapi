@@ -491,6 +491,22 @@ export default function AssetOpnamePage() {
                   )}
                 </tbody>
               </table>
+              <h4 className="mt-4 font-medium text-gray-800">Akumulasi Penyusutan vs Buku Besar</h4>
+              <table className="mt-1 w-full text-left text-xs">
+                <thead className="border-b bg-gray-50 text-gray-600">
+                  <tr><th className="p-2">Akun</th><th className="p-2 text-right">Register</th><th className="p-2 text-right">Saldo GL</th><th className="p-2 text-right">Selisih</th></tr>
+                </thead>
+                <tbody className="divide-y">
+                  {(reconciliation.accumulated_vs_gl ?? []).map((row) => (
+                    <tr key={row.coa_id}>
+                      <td className="p-2 font-mono">{row.kode_akun} · {row.nama_akun}</td>
+                      <td className="p-2 text-right">{formatNumber(row.register_accumulated)}</td>
+                      <td className="p-2 text-right">{formatNumber(row.gl_accumulated)}</td>
+                      <td className={`p-2 text-right font-medium ${Number(row.variance) === 0 ? 'text-green-700' : 'text-red-700'}`}>{formatNumber(row.variance)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
 
             {reconciliation.physical && (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, RefreshCw, Trash2, Pencil, AlertCircle, Sparkles } from 'lucide-react';
 import accountingService from '../../services/accountingService';
@@ -11,6 +11,12 @@ const todayLocal = () => {
   const d = new Date();
   const offset = d.getTimezoneOffset() * 60000;
   return new Date(d.getTime() - offset).toISOString().slice(0, 10);
+};
+
+const previousMonthEnd = () => {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), 0);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 const STATUS_LABEL = {
@@ -35,12 +41,13 @@ export default function FixedAssetPage() {
   const [settings, setSettings] = useState([]);
   const [sid, setSid] = useState('');
   const [assets, setAssets] = useState([]);
+  const loadSequence = useRef(0);
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [running, setRunning] = useState(false);
-  const [depDate, setDepDate] = useState(todayLocal());
+  const [depDate, setDepDate] = useState(previousMonthEnd);
 
   const [createModal, setCreateModal] = useState({ open: false, asset: null });
   const [revalueModal, setRevalueModal] = useState({ open: false, asset: null, nilai_baru: '', catatan: '' });
@@ -65,31 +72,35 @@ export default function FixedAssetPage() {
 
   const load = useCallback(async () => {
     if (!sid) return;
+    const sequence = ++loadSequence.current;
     setLoading(true);
-    setError('');
     try {
       const r = await accountingService.getAssets({ setting_id: Number(sid) });
-      setAssets(r?.data ?? []);
+      if (sequence === loadSequence.current) setAssets(r?.data ?? []);
     } catch (e) {
-      setError(e.message);
+      if (sequence === loadSequence.current) {
+        setAssets([]);
+        setError((previous) => [previous, e.message || 'Gagal memuat aset.'].filter(Boolean).join(' '));
+      }
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   }, [sid]);
 
   useEffect(() => {
+    setError('');
     load();
   }, [load]);
 
   const showSuccess = (msg) => { setSuccess(msg); setTimeout(() => setSuccess(''), 4000); };
 
-  const depreciate = async () => {
-    if (!sid || running) return;
+  const depreciate = async (assetId) => {
+    if (!sid || !depDate || running) return;
     setError('');
     setSuccess('');
     setRunning(true);
     try {
-      const r = await accountingService.runDepreciation({ setting_id: Number(sid), tanggal: depDate });
+      const r = await accountingService.runDepreciation({ setting_id: Number(sid), tanggal: depDate, ...(assetId != null && { asset_id: assetId }) });
       const result = r?.data ?? {};
       const posted = result.posted ?? 0;
       const failed = result.failed ?? [];
@@ -99,7 +110,7 @@ export default function FixedAssetPage() {
       } else {
         showSuccess(posted > 0 ? `Penyusutan selesai: ${posted} jurnal diposting.` : 'Tidak ada periode baru yang perlu disusutkan.');
       }
-      load();
+      await load();
     } catch (e) {
       setError(e.message || 'Gagal menjalankan penyusutan.');
     } finally {
@@ -174,7 +185,7 @@ export default function FixedAssetPage() {
   );
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <div className="p-6 max-w-[1400px] mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 pb-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Manajemen Aset</h1>
@@ -185,8 +196,8 @@ export default function FixedAssetPage() {
         <div className="flex items-center gap-3">
           <select
             value={sid}
-            onChange={(e) => setSid(e.target.value)}
-            disabled={loading}
+            onChange={(e) => { loadSequence.current++; setAssets([]); setSid(e.target.value); }}
+            disabled={loading || running}
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 disabled:opacity-50"
           >
             {settings.map((s) => (
@@ -231,24 +242,25 @@ export default function FixedAssetPage() {
         <div>
           <h3 className="font-semibold text-indigo-900 text-sm">Penyusutan Bulanan</h3>
           <p className="text-xs text-indigo-700 mt-1">
-            Membuat jurnal penyusutan untuk semua aset aktif yang belum diposting pada periode yang dipilih.
+            Memposting bulan yang sudah berakhir hingga tanggal yang dipilih, termasuk bulan sebelumnya yang belum diposting. Gunakan tombol pada baris aset untuk satu aset.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <input
             type="date"
+            aria-label="Tanggal penyusutan"
             value={depDate}
             onChange={(e) => setDepDate(e.target.value)}
             disabled={running}
             className="border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm bg-white disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
           <button
-            onClick={depreciate}
-            disabled={!sid || running}
+            onClick={() => depreciate()}
+            disabled={!sid || !depDate || running || loading}
             className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-1.5 rounded-lg transition disabled:opacity-50"
           >
             {running && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
-            {running ? 'Memproses...' : 'Jalankan Penyusutan'}
+            {running ? 'Memproses...' : 'Jalankan Penyusutan Semua Aset'}
           </button>
         </div>
       </div>
@@ -286,37 +298,37 @@ export default function FixedAssetPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full table-fixed text-sm text-left border-collapse">
+            <table className="w-full min-w-[1400px] table-fixed text-sm text-left border-collapse">
               <colgroup>
-                <col style={{ width: '22%' }} />
-                <col style={{ width: '10%' }} />
-                <col style={{ width: '9%' }} />
-                <col style={{ width: '10%' }} />
-                <col style={{ width: '11%' }} />
-                <col style={{ width: '6%' }} />
-                <col style={{ width: '4%' }} />
+                <col style={{ width: '14%' }} />
                 <col style={{ width: '8%' }} />
-                <col style={{ width: '10%' }} />
-                <col style={{ width: '10%' }} />
-                <col style={{ width: '10%' }} />
+                <col style={{ width: '7%' }} />
                 <col style={{ width: '9%' }} />
-                <col style={{ width: '10%' }} />
+                <col style={{ width: '9%' }} />
+                <col style={{ width: '5%' }} />
+                <col style={{ width: '3%' }} />
+                <col style={{ width: '6%' }} />
+                <col style={{ width: '9%' }} />
+                <col style={{ width: '8%' }} />
+                <col style={{ width: '9%' }} />
+                <col style={{ width: '5%' }} />
+                <col style={{ width: '7%' }} />
               </colgroup>
               <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-100 sticky top-0 z-10">
                 <tr>
-                  <th className="p-2.5 text-left">Aset</th>
-                  <th className="p-2.5 text-left">Kategori</th>
-                  <th className="p-2.5 text-left">Kode Inventaris</th>
-                  <th className="p-2.5 text-left">Lokasi</th>
-                  <th className="p-2.5 text-left">Penanggung Jawab</th>
-                  <th className="p-2.5 text-center">Kondisi</th>
-                  <th className="p-2.5 text-center">Jml</th>
-                  <th className="p-2.5 text-left">Tipe Valuasi</th>
-                  <th className="p-2.5 text-right">Harga Beli</th>
-                  <th className="p-2.5 text-right">Akum. Susut</th>
-                  <th className="p-2.5 text-right">Nilai Buku</th>
-                  <th className="p-2.5 text-center">Status</th>
-                  <th className="p-2.5 text-center">Aksi</th>
+                  <th className="p-3 text-left">Aset</th>
+                  <th className="p-3 text-left">Kategori</th>
+                  <th className="p-3 text-left">Kode Inventaris</th>
+                  <th className="p-3 text-left">Lokasi</th>
+                  <th className="p-3 text-left">Penanggung Jawab</th>
+                  <th className="p-3 text-center">Kondisi</th>
+                  <th className="p-3 text-center">Jml</th>
+                  <th className="p-3 text-left">Tipe Valuasi</th>
+                  <th className="p-3 text-right">Harga Beli</th>
+                  <th className="p-3 text-right">Akum. Susut</th>
+                  <th className="p-3 text-right">Nilai Buku</th>
+                  <th className="p-3 text-center">Status</th>
+                  <th className="p-3 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -332,10 +344,10 @@ export default function FixedAssetPage() {
 
                   return (
                     <tr key={a.id} className="hover:bg-gray-50/60 transition border-b border-gray-50 last:border-0">
-                      <td className="p-2.5">
-                        <div className="font-medium text-gray-900 truncate max-w-[150px]">{a.nama_aset}</div>
-                        <div className="text-xs text-gray-500 flex items-center gap-1.5 truncate max-w-[150px]">
-                          <span className="font-mono truncate">{a.kode_aset}</span>
+                      <td className="p-3">
+                        <div className="font-medium text-gray-900">{a.nama_aset}</div>
+                        <div className="text-xs text-gray-500 flex items-center gap-1.5">
+                          <span className="font-mono">{a.kode_aset}</span>
                           {a.ref_table === 'tr_pembelian_ho_lainlain' && (
                             <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200">
                               Auto dari Pembelian
@@ -343,13 +355,13 @@ export default function FixedAssetPage() {
                           )}
                         </div>
                       </td>
-                      <td className="p-2.5 capitalize text-gray-600 truncate">{a.kategori || 'Lainnya'}</td>
-                      <td className="p-2.5 text-xs font-mono text-gray-500 truncate">{a.kode_inventaris || '-'}</td>
-                      <td className="p-2.5 text-xs text-gray-600 truncate">{a.lokasi || '-'}</td>
-                      <td className="p-2.5 text-xs text-gray-600 truncate">{a.penanggung_jawab || '-'}</td>
-                      <td className="p-2.5 text-center text-xs capitalize">{a.kondisi ? String(a.kondisi).replace('_', ' ') : '-'}</td>
-                      <td className="p-2.5 text-center text-xs">{a.jumlah ?? 1}</td>
-                      <td className="p-2.5">
+                      <td className="p-3 capitalize text-gray-600">{a.kategori || 'Lainnya'}</td>
+                      <td className="p-3 text-xs font-mono text-gray-500">{a.kode_inventaris || '-'}</td>
+                      <td className="p-3 text-xs text-gray-600">{a.lokasi || '-'}</td>
+                      <td className="p-3 text-xs text-gray-600">{a.penanggung_jawab || '-'}</td>
+                      <td className="p-3 text-center text-xs capitalize">{a.kondisi ? String(a.kondisi).replace('_', ' ') : '-'}</td>
+                      <td className="p-3 text-center text-xs">{a.jumlah ?? 1}</td>
+                      <td className="p-3">
                         {isSusut && (
                           a.umur_bulan && Number(a.umur_bulan) > 0 ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
@@ -372,23 +384,33 @@ export default function FixedAssetPage() {
                           </span>
                         )}
                       </td>
-                      <td className="p-2.5 text-right font-medium text-gray-700 truncate">{fmt(a.harga_perolehan)}</td>
-                      <td className="p-2.5 text-right text-gray-500 truncate">
+                      <td className="p-3 text-right font-medium text-gray-700">{fmt(a.harga_perolehan)}</td>
+                      <td className="p-3 text-right text-gray-500">
                         {isSusut ? fmt(a.akumulasi_depresiasi) : '-'}
                       </td>
-                      <td className="p-2.5 text-right font-semibold text-gray-900 truncate">
+                      <td className="p-3 text-right font-semibold text-gray-900">
                         {fmt(currentVal)}
                       </td>
-                      <td className="p-2.5 text-center">
+                      <td className="p-3 text-center">
                         <span className={`px-2 py-0.5 text-xs font-medium rounded ${STATUS_CLASS[a.status] || 'bg-gray-100 text-gray-700'}`}>
                           {STATUS_LABEL[a.status] || a.status}
                         </span>
                       </td>
-                      <td className="p-2.5 text-center">
+                      <td className="p-3 text-center">
                         {a.status === 'disposed' ? (
                           <span className="text-xs text-gray-400">-</span>
                         ) : (
-                          <div className="flex items-center justify-center gap-1">
+                          <div className="flex flex-wrap items-center justify-center gap-1">
+                            {a.status === 'active' && isSusut && Number(a.umur_bulan) > 0 && (
+                              <button
+                                onClick={() => depreciate(a.id)}
+                                disabled={!sid || !depDate || running || loading}
+                                aria-label={`Jalankan penyusutan ${a.nama_aset}`}
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-2.5 py-1 rounded-lg transition disabled:opacity-50"
+                              >
+                                Susutkan
+                              </button>
+                            )}
                             <button
                               onClick={() => handleOpenEdit(a)}
                               className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg transition cursor-pointer font-medium border ${

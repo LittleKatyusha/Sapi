@@ -4,7 +4,6 @@ const reports = [
   ['/akuntansi/neraca', /Neraca/i],
   ['/akuntansi/laba-rugi', /Laba Rugi/i],
   ['/akuntansi/piutang', /Piutang/i],
-  ['/akuntansi/penilaian-nrv', /NRV|Penilaian/i],
   ['/akuntansi/aset-tetap', /Aset Tetap|Investasi/i],
   ['/akuntansi/pinjaman', /Pinjaman|Cerukan/i],
 ];

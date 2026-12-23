@@ -5,7 +5,6 @@ const routes = [
   ['/akuntansi/neraca', /Neraca|Login|Masuk/i],
   ['/akuntansi/laba-rugi', /Laba|Login|Masuk/i],
   ['/akuntansi/piutang', /Piutang|Login|Masuk/i],
-  ['/akuntansi/penilaian-nrv', /NRV|Login|Masuk/i],
   ['/akuntansi/aset-tetap', /Aset|Login|Masuk/i],
 ];
 

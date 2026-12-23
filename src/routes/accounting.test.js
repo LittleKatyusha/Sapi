@@ -16,9 +16,12 @@ describe('accounting route registry (P1-10)', () => {
     '/akuntansi/pajak',
     '/akuntansi/alokasi-biaya',
     '/akuntansi/jurnal-berulang',
-    '/akuntansi/penilaian-nrv',
   ])('registers %s', (path) => {
     expect(paths).toContain(path);
+  });
+
+  it('does not register the hidden NRV route', () => {
+    expect(paths).not.toContain('/akuntansi/penilaian-nrv');
   });
 
   it('does not declare duplicate paths', () => {
