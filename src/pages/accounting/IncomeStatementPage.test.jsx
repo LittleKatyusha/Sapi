@@ -73,7 +73,7 @@ describe('IncomeStatementPage', () => {
       expect(screen.getByText('Total Beban Operasional')).toBeInTheDocument();
     });
 
-    // Baris laba (kotor/operasi/sebelum pajak/bersih) sudah dihilangkan.
+    // Baris laba (kotor/operasi/sebelum pajak/bersih) ditiadakan sementara.
     expect(screen.queryByText('LABA KOTOR')).not.toBeInTheDocument();
     expect(screen.queryByText('LABA OPERASI')).not.toBeInTheDocument();
     expect(screen.queryByText('LABA SEBELUM PAJAK')).not.toBeInTheDocument();
@@ -83,7 +83,8 @@ describe('IncomeStatementPage', () => {
     expect(screen.getAllByText('Penjualan Bersih').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Beban Pokok Penjualan (HPP)').length).toBeGreaterThan(0);
     expect(screen.getByText('Beban Operasional')).toBeInTheDocument();
-    expect(screen.getByText('Beban Pajak')).toBeInTheDocument();
+    expect(screen.getByText('Beban Pajak Penghasilan')).toBeInTheDocument();
+    expect(screen.getByText(/Metode Persediaan: Perpetual/i)).toBeInTheDocument();
 
     // Baris akun.
     expect(screen.getByText('Penjualan Sapi')).toBeInTheDocument();

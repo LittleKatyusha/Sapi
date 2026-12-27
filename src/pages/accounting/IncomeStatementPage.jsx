@@ -294,7 +294,8 @@ export default function IncomeStatementPage() {
             <div className="border-b bg-gray-50 px-4 py-3">
               <h2 className="text-sm font-semibold text-gray-800">Laporan Laba Rugi</h2>
               <p className="text-xs text-gray-500">
-                Periode {tanggalFrom || 'awal'} s/d {tanggalTo || 'kini'}
+                Periode {tanggalFrom || 'awal'} s/d {tanggalTo || 'kini'} · Dalam Rupiah (IDR) · Metode Persediaan:{' '}
+                {cogs.method === 'periodic' ? 'Periodik' : 'Perpetual'}
               </p>
             </div>
             <div className="overflow-x-auto">
@@ -332,7 +333,7 @@ export default function IncomeStatementPage() {
                     </>
                   )}
 
-                  {sectionRow('Beban Pajak')}
+                  {sectionRow('Beban Pajak Penghasilan')}
                   {accountRows(report.tax_expenses, 'Beban')}
                   {totalRow('Total Beban Pajak', report.total_tax_expense, 'subtotal')}
                 </tbody>
