@@ -198,7 +198,7 @@ export default function IncomeStatementPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Laporan Laba Rugi</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Penjualan bersih, HPP (pembelian, pemeliharaan hewan, pakan &amp; vitamin, upah), beban operasional, non operasional, dan beban pajak.
+            Penjualan bersih, Beban Pokok Penjualan (HPP), beban operasional, non operasional, dan beban pajak.
           </p>
         </div>
         {report && (
@@ -271,7 +271,7 @@ export default function IncomeStatementPage() {
               <p className="mt-1 text-xl font-bold text-gray-800">{formatNumber(sales.net_sales)}</p>
             </div>
             <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-medium uppercase text-gray-500">Harga Pokok Penjualan</p>
+              <p className="text-xs font-medium uppercase text-gray-500">Beban Pokok Penjualan (HPP)</p>
               <p className="mt-1 text-xl font-bold text-rose-600">{formatNumber(cogs.total)}</p>
             </div>
           </section>
@@ -306,11 +306,11 @@ export default function IncomeStatementPage() {
                   {accountRows(sales.discount_lines, 'Pendapatan', true)}
                   {totalRow('Penjualan Bersih', sales.net_sales, 'subtotal')}
 
-                   {sectionRow('Harga Pokok Penjualan (HPP)')}
+                   {sectionRow('Beban Pokok Penjualan (HPP)')}
                    {accountRows(cogs.components, 'Beban')}
-                    {totalRow('Persediaan Awal', cogs.persediaan_awal ?? 0, 'total')}
-                    {totalRow('Persediaan Akhir', cogs.persediaan_akhir ?? 0, 'total')}
-                   {totalRow('Total Harga Pokok Penjualan', cogs.total, 'subtotal')}
+                   {cogs.method === 'periodic' && totalRow('Persediaan Awal', cogs.persediaan_awal ?? 0, 'total')}
+                   {cogs.method === 'periodic' && totalRow('Persediaan Akhir', cogs.persediaan_akhir ?? 0, 'total')}
+                   {totalRow('Total Beban Pokok Penjualan', cogs.total, 'subtotal')}
 
                   {sectionRow('Beban Operasional')}
                   {accountRows(report.operating_expenses, 'Beban')}

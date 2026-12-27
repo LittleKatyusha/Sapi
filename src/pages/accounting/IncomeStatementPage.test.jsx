@@ -81,15 +81,15 @@ describe('IncomeStatementPage', () => {
 
     // Struktur laporan bertingkat.
     expect(screen.getAllByText('Penjualan Bersih').length).toBeGreaterThan(0);
-    expect(screen.getByText('Harga Pokok Penjualan (HPP)')).toBeInTheDocument();
+    expect(screen.getAllByText('Beban Pokok Penjualan (HPP)').length).toBeGreaterThan(0);
     expect(screen.getByText('Beban Operasional')).toBeInTheDocument();
     expect(screen.getByText('Beban Pajak')).toBeInTheDocument();
 
     // Baris akun.
     expect(screen.getByText('Penjualan Sapi')).toBeInTheDocument();
-    expect(screen.getByText('HPP')).toBeInTheDocument();
-    expect(screen.getByText('Persediaan Awal')).toBeInTheDocument();
-    expect(screen.getByText('Persediaan Akhir')).toBeInTheDocument();
+    expect(screen.getByText('Total Beban Pokok Penjualan')).toBeInTheDocument();
+    expect(screen.queryByText('Persediaan Awal')).not.toBeInTheDocument();
+    expect(screen.queryByText('Persediaan Akhir')).not.toBeInTheDocument();
     expect(screen.getByText('Beban Listrik')).toBeInTheDocument();
 
     // Baris baku bernilai 0 tetap ditampilkan (0 ditulis 0) tanpa tombol Detail.
@@ -108,6 +108,7 @@ describe('IncomeStatementPage', () => {
         ...mockReport,
         cogs: {
           ...mockReport.cogs,
+          method: 'periodic',
           reconciliation: {
             gl_total: 60000000,
             periodic_total: 58000000,
@@ -128,6 +129,8 @@ describe('IncomeStatementPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('HPP periodik belum tie-out dengan GL')).toBeInTheDocument();
+      expect(screen.getByText('Persediaan Awal')).toBeInTheDocument();
+      expect(screen.getByText('Persediaan Akhir')).toBeInTheDocument();
     });
   });
 
