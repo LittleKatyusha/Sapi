@@ -309,8 +309,8 @@ export default function IncomeStatementPage() {
 
                    {sectionRow('Beban Pokok Penjualan (HPP)')}
                    {accountRows(cogs.components, 'Beban')}
-                   {cogs.method === 'periodic' && totalRow('Persediaan Awal', cogs.persediaan_awal ?? 0, 'total')}
-                   {cogs.method === 'periodic' && totalRow('Persediaan Akhir', cogs.persediaan_akhir ?? 0, 'total')}
+                   {totalRow('Persediaan Awal', cogs.persediaan_awal ?? 0, 'total')}
+                   {totalRow('Persediaan Akhir', cogs.persediaan_akhir ?? 0, 'total')}
                    {totalRow('Total Beban Pokok Penjualan', cogs.total, 'subtotal')}
 
                   {sectionRow('Beban Operasional')}
@@ -325,17 +325,14 @@ export default function IncomeStatementPage() {
                     </>
                   )}
 
-                  {(report.non_operating_expenses ?? []).length > 0 && (
-                    <>
-                      {sectionRow('Beban Non Operasional')}
-                      {accountRows(report.non_operating_expenses, 'Beban')}
-                      {totalRow('Total Beban Non Operasional', report.total_non_operating_expenses, 'subtotal')}
-                    </>
-                  )}
-
-                  {sectionRow('Beban Pajak Penghasilan')}
+                  {sectionRow('Beban Non Operasional')}
+                  {accountRows(report.non_operating_expenses, 'Beban')}
                   {accountRows(report.tax_expenses, 'Beban')}
-                  {totalRow('Total Beban Pajak', report.total_tax_expense, 'subtotal')}
+                  {totalRow(
+                    'Total Beban Non Operasional',
+                    Number(report.total_non_operating_expenses || 0) + Number(report.total_tax_expense || 0),
+                    'subtotal'
+                  )}
                 </tbody>
               </table>
             </div>

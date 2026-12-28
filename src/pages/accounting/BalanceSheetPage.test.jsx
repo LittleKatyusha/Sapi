@@ -44,7 +44,7 @@ describe('BalanceSheetPage', () => {
       ],
       equities: [
         {
-          label: 'Modal Awal',
+          label: 'Modal Disetor',
           amount: 30000000,
           rows: [{ id: 301, kode_akun: '3101', nama_akun: 'Modal Disetor', amount: 30000000 }],
         },
@@ -280,7 +280,7 @@ describe('BalanceSheetPage', () => {
     expect(screen.getByText('Piutang Pedagang')).toBeInTheDocument();
     expect(screen.getByText('Piutang Pendapatan')).toBeInTheDocument();
     expect(screen.getByText('Piutang Lain-lain')).toBeInTheDocument();
-    expect(screen.queryByText('Piutang Dagang')).not.toBeInTheDocument();
+    expect(screen.getByText('Piutang Dagang')).toBeInTheDocument();
   });
 
   it('fallback memetakan 1530/1540 ke baris aset tetap berdasarkan kode', async () => {
@@ -309,10 +309,10 @@ describe('BalanceSheetPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tampilkan/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('Mesin-mesin')).toBeInTheDocument();
+      expect(screen.getByText('Mesin dan Peralatan RPH/Kandang')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('Peralatan Kantor')).toBeInTheDocument();
+    expect(screen.getByText('Peralatan dan Inventaris Kantor')).toBeInTheDocument();
     expect(screen.getByText('Perlengkapan Kantor')).toBeInTheDocument();
     expect(screen.getAllByText('75.000.000').length).toBeGreaterThan(0);
     expect(screen.getAllByText('25.000.000').length).toBeGreaterThan(0);

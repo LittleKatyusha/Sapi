@@ -142,9 +142,12 @@ export default function BalanceSheetPage() {
         <table className="w-full text-left text-sm">
           <tbody className="divide-y">
             {rows.map((row) => (
-              <tr key={row.rowKey ?? row.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+              <tr
+                key={row.rowKey ?? row.id}
+                className={`border-b border-slate-100 last:border-0 ${row.isGroupHeader ? 'bg-slate-50/80 font-semibold text-slate-800' : 'hover:bg-slate-50'}`}
+              >
                 <td className="px-4 py-2.5 text-xs text-slate-500">{row.kode_akun}</td>
-                <td className={`px-4 py-2.5 ${row.empty ? 'text-slate-400' : 'text-slate-700'}`}>{row.nama_akun}</td>
+                <td className={`px-4 py-2.5 ${row.isGroupHeader ? 'text-slate-800' : row.indent ? 'pl-8 text-slate-600' : row.empty ? 'text-slate-400' : 'text-slate-700'}`}>{row.nama_akun}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(row.amount)}</td>
                 <td className="w-20 p-2 text-center">
                    {row.detailable && <DetailButton onClick={() => onDetail(row)} />}
@@ -194,6 +197,59 @@ export default function BalanceSheetPage() {
     detailable: line.rows?.length === 1 && Number.isInteger(Number(line.rows[0].id)),
   }));
 
+  const fallbackLineLabel = (type, row) => {
+    const kode = String(row.kode_akun ?? '');
+    const code = Number(kode);
+    const nama = String(row.nama_akun ?? '');
+    const isAkumulasi = /akumulasi|penyusutan/i.test(nama);
+
+    if (type === 'assets') {
+      if (kode.startsWith('10')) return 'Kas dan Setara Kas';
+      if (kode === '1110') return 'Persediaan Hewan Potong & Qurban';
+      if (kode === '1140') return 'Persediaan Hasil Potong (Barang Jadi)';
+      if (['1120', '1130', '1150', '1160'].includes(kode)) return 'Persediaan Bahan Baku, Produk Pakan dan OVK';
+      if (kode === '1180') return 'Perlengkapan Kantor';
+      if (kode === '1170') return 'Pajak Dibayar di Muka';
+      if (kode === '1190') return 'Sewa Dibayar di Muka';
+      if (kode === '1191') return 'Asuransi Dibayar di Muka';
+      if (kode === '1192') return 'Retribusi Dibayar Dimuka';
+      if (kode === '1210') return 'Piutang RPH (Intercompany)';
+      if (kode === '1220') return 'Piutang Pedagang';
+      if (kode === '1230') return 'Piutang Pendapatan';
+      if (kode === '1240') return 'Piutang Lain-lain';
+      if (kode === '1250') return 'Penyisihan Kerugian Piutang';
+      if (kode.startsWith('12')) return 'Piutang Usaha Lainnya';
+      if (code >= 1500 && code < 1510) return 'Tanah';
+      if (kode === '1510') return 'Bangunan';
+      if (kode === '1520') return 'Kendaraan';
+      if (kode === '1530') return 'Mesin dan Peralatan RPH/Kandang';
+      if (kode === '1540') return 'Peralatan dan Inventaris Kantor';
+      if (code >= 1600 && code < 1700 && isAkumulasi) return 'Akumulasi Penyusutan Aktiva Tetap';
+      if (code >= 1500) return 'Aset Tetap Lainnya';
+      return 'Aset Lainnya';
+    }
+
+    if (type === 'liabilities') {
+      if (kode === '2110') return 'Utang Usaha';
+      if (kode === '2120') return 'Hutang HO (Intercompany)';
+      if (kode === '2130') return 'Pinjaman Jangka Pendek dan Cerukan Bank';
+      if (kode === '2160') return 'Utang Beban (Akrual)';
+      if (kode === '2170') return 'Uang Muka Pelanggan/Pendapatan Diterima Di muka';
+      if (kode === '2150') return 'Utang Pajak';
+      if (code >= 2100 && code < 2500) return 'Utang Lain-lain';
+      if (kode === '2510') return 'Utang Bank Jangka Panjang';
+      if (kode === '2520') return 'Utang Leasing';
+      if (code >= 2500) return 'Utang Jangka Panjang Lainnya';
+      return 'Kewajiban Lainnya';
+    }
+
+    if (kode === '3000') return 'Modal Disetor';
+    if (kode === '3010') return 'Prive';
+    if (kode === '3100') return 'Laba Ditahan';
+    if (kode === '3200') return 'Surplus Revaluasi';
+    return 'Ekuitas Lainnya';
+  };
+
   const fixedLines = (type, labels) => {
     const serverLines = report?.fixed_lines?.[type];
     const byLabel = new Map(labels.map((label) => [label, { label, rows: [], amount: 0 }]));
@@ -204,8 +260,42 @@ export default function BalanceSheetPage() {
         merged.rows.push(...(line.rows ?? []));
         merged.amount += Number(line.amount || 0);
       });
+    } else {
+      (report?.[type] ?? []).forEach((row) => {
+        const merged = byLabel.get(fallbackLineLabel(type, row));
+        if (!merged) return;
+        merged.rows.push(row);
+        merged.amount += Number(row.amount || 0);
+      });
     }
     return labels.map((label) => byLabel.get(label) ?? { label, rows: [], amount: 0 });
+  };
+
+  const withParentGroups = (rows, groups) => {
+    const result = [];
+    const consumed = new Set();
+    groups.forEach(({ label, children }) => {
+      const matched = rows.filter((r) => children.includes(r.nama_akun));
+      if (!matched.length) return;
+      const subtotal = matched.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      result.push({
+        id: null,
+        rowKey: `group-${label}`,
+        kode_akun: '-',
+        nama_akun: label,
+        amount: subtotal,
+        isGroupHeader: true,
+        detailable: false,
+      });
+      matched.forEach((r) => {
+        consumed.add(r.rowKey);
+        result.push({ ...r, indent: true });
+      });
+    });
+    rows.forEach((r) => {
+      if (!consumed.has(r.rowKey)) result.push(r);
+    });
+    return result;
   };
 
   return (
@@ -308,13 +398,25 @@ export default function BalanceSheetPage() {
                   'Tanah',
                   'Bangunan',
                   'Kendaraan',
-                  'Mesin-mesin',
-                  'Peralatan Kantor',
+                  'Mesin dan Peralatan RPH/Kandang',
+                  'Peralatan dan Inventaris Kantor',
                   'Akumulasi Penyusutan Aktiva Tetap',
                   'Aset Tetap Lainnya',
                 ])],
               ].map(([title, lines]) => {
-                const rows = fixedLineRows(lines);
+                const baseRows = fixedLineRows(lines);
+                const rows = title === 'Aktiva Lancar'
+                  ? withParentGroups(baseRows, [
+                      {
+                        label: 'Piutang Dagang',
+                        children: ['Piutang RPH (Intercompany)', 'Piutang Pedagang', 'Piutang Pendapatan', 'Piutang Usaha Lainnya', 'Penyisihan Kerugian Piutang'],
+                      },
+                      {
+                        label: 'Beban Dibayar Dimuka',
+                        children: ['Pajak Dibayar di Muka', 'Sewa Dibayar di Muka', 'Asuransi Dibayar di Muka', 'Retribusi Dibayar Dimuka'],
+                      },
+                    ])
+                  : baseRows;
                                 return <AccountTable key={title} title={title} rows={rows} emptyText="Tidak ada akun." footer={{ label: `TOTAL ${title.toUpperCase()}`, amount: lines.reduce((sum, line) => sum + Number(line.amount || 0), 0) }} onDetail={handleDetail} />;
               })}
               <section className="overflow-hidden rounded-lg border border-slate-300 bg-white">
@@ -349,12 +451,39 @@ export default function BalanceSheetPage() {
                  const subtotalLancar = lancarLines.reduce((s, r) => s + Number(r.amount || 0), 0);
                  const subtotalPanjang = panjangLines.reduce((s, r) => s + Number(r.amount || 0), 0);
                  const totalCalculatedEquity = Number(report.total_equity || 0) + Number(report.prior_earnings || 0) + Number(report.current_earnings || 0);
-                 const equityLines = fixedLines('equities', ['Modal Awal', 'Laba Ditahan', 'Prive', 'Surplus Revaluasi', 'Ekuitas Lainnya', 'Laba Tahun Lalu (Belum Ditutup)', 'Laba Periode Berjalan'])
+                 const equityLines = fixedLines('equities', ['Modal Disetor', 'Laba Ditahan', 'Prive', 'Surplus Revaluasi', 'Ekuitas Lainnya', 'Laba Tahun Lalu (Belum Ditutup)', 'Laba Periode Berjalan'])
                    .map((line) => line.label === 'Laba Periode Berjalan'
                      ? { ...line, amount: Number(report.current_earnings || 0) }
                      : line);
 
-                return (
+                const withParentGroups = (rows, groups) => {
+    const result = [];
+    const consumed = new Set();
+    groups.forEach(({ label, children }) => {
+      const matched = rows.filter((r) => children.includes(r.nama_akun));
+      if (!matched.length) return;
+      const subtotal = matched.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      result.push({
+        id: null,
+        rowKey: `group-${label}`,
+        kode_akun: '-',
+        nama_akun: label,
+        amount: subtotal,
+        isGroupHeader: true,
+        detailable: false,
+      });
+      matched.forEach((r) => {
+        consumed.add(r.rowKey);
+        result.push({ ...r, indent: true });
+      });
+    });
+    rows.forEach((r) => {
+      if (!consumed.has(r.rowKey)) result.push(r);
+    });
+    return result;
+  };
+
+  return (
                   <>
                     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                       <div className="border-b border-slate-200 bg-slate-100 p-3 flex justify-between items-center">

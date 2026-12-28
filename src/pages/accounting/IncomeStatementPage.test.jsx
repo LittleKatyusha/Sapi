@@ -83,14 +83,14 @@ describe('IncomeStatementPage', () => {
     expect(screen.getAllByText('Penjualan Bersih').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Beban Pokok Penjualan (HPP)').length).toBeGreaterThan(0);
     expect(screen.getByText('Beban Operasional')).toBeInTheDocument();
-    expect(screen.getByText('Beban Pajak Penghasilan')).toBeInTheDocument();
+    expect(screen.getByText('Beban Non Operasional')).toBeInTheDocument();
     expect(screen.getByText(/Metode Persediaan: Perpetual/i)).toBeInTheDocument();
 
     // Baris akun.
     expect(screen.getByText('Penjualan Sapi')).toBeInTheDocument();
     expect(screen.getByText('Total Beban Pokok Penjualan')).toBeInTheDocument();
-    expect(screen.queryByText('Persediaan Awal')).not.toBeInTheDocument();
-    expect(screen.queryByText('Persediaan Akhir')).not.toBeInTheDocument();
+    expect(screen.getByText('Persediaan Awal')).toBeInTheDocument();
+    expect(screen.getByText('Persediaan Akhir')).toBeInTheDocument();
     expect(screen.getByText('Beban Listrik')).toBeInTheDocument();
 
     // Baris baku bernilai 0 tetap ditampilkan (0 ditulis 0) tanpa tombol Detail.
