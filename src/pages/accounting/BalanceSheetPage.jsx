@@ -196,80 +196,16 @@ export default function BalanceSheetPage() {
 
   const fixedLines = (type, labels) => {
     const serverLines = report?.fixed_lines?.[type];
-    if (serverLines?.length) {
-      const byLabel = new Map(labels.map((label) => [label, { label, rows: [], amount: 0 }]));
+    const byLabel = new Map(labels.map((label) => [label, { label, rows: [], amount: 0 }]));
+    if (Array.isArray(serverLines)) {
       serverLines.forEach((line) => {
-        const rows = line.rows ?? [];
         const merged = byLabel.get(line.label);
         if (!merged) return;
-        merged.rows.push(...rows);
+        merged.rows.push(...(line.rows ?? []));
         merged.amount += Number(line.amount || 0);
       });
-      return labels.map((label) => byLabel.get(label) ?? { label, rows: [], amount: 0 });
     }
-    const source = type === 'assets' ? (report?.assets ?? []) : type === 'liabilities' ? (report?.liabilities ?? []) : (report?.equities ?? []);
-    // Pemetaan aset tetap berbasis kode (bukan teks), selaras dengan backend:
-    // 1500-1509 Tanah, 1510 Bangunan, 1520 Kendaraan, 1530 Mesin & Peralatan,
-    // 1540 Inventaris & Prasarana, 1600-1699 Akumulasi Penyusutan.
-    const fixedAssetByCode = {
-      Tanah: (kode) => kode >= 1500 && kode < 1510,
-      Bangunan: (kode) => kode === 1510,
-      Kendaraan: (kode) => kode === 1520,
-      'Mesin-mesin': (kode) => kode === 1530,
-      'Peralatan Kantor': (kode) => kode === 1540,
-    };
-    // Pemetaan liabilitas berbasis kode, selaras dengan fixedLineLabel backend.
-    const liabilityByCode = {
-      'Utang Usaha': (kode) => kode === 2110,
-      'Hutang HO (Intercompany)': (kode) => kode === 2120,
-      'Pinjaman Jangka Pendek dan Cerukan Bank': (kode) => kode === 2130,
-      'Uang Muka Pelanggan/Pendapatan Diterima Di muka': (kode) => kode === 2170,
-      'Utang Beban (Akrual)': (kode) => kode === 2160,
-      'Utang Pajak': (kode) => kode === 2150,
-      'Utang Lain-lain': (kode) => kode >= 2100 && kode < 2500
-        && ![2110, 2120, 2130, 2150, 2160, 2170].includes(kode),
-      'Utang Bank Jangka Panjang': (kode) => kode === 2510,
-      'Utang Leasing': (kode) => kode === 2520,
-      'Utang Jangka Panjang Lainnya': (kode) => kode >= 2500 && ![2510, 2520].includes(kode),
-    };
-    return labels.map((label) => {
-      const rows = source.filter((row) => {
-        const text = `${row.sub_kategori || ''} ${row.nama_akun || ''}`.toLowerCase();
-        // Backend sekarang mengirim fixed_label; gunakan itu sebagai sumber utama.
-        if (row.fixed_label) return row.fixed_label === label;
-        if (label === 'Kas dan Setara Kas') return /^10/.test(String(row.kode_akun)) || /kas|bank|setara/.test(text);
-        if (label.includes('Persediaan Hasil Potong')) return String(row.kode_akun) === '1140';
-        if (label.includes('Persediaan Hewan')) return /hewan|potong|qurban/.test(text);
-        if (label.includes('Persediaan Bahan')) return /feedmil|pakan|bahan|ovk|konsentrat/.test(text);
-        if (label === 'Piutang RPH (Intercompany)') return String(row.kode_akun) === '1210';
-        if (label === 'Piutang Pedagang') return String(row.kode_akun) === '1220';
-        if (label === 'Piutang Pendapatan') return String(row.kode_akun) === '1230';
-        if (label === 'Piutang Lain-lain') return String(row.kode_akun) === '1240';
-        if (label === 'Piutang Usaha Lainnya') {
-          const kode = String(row.kode_akun || '');
-          return /^12/.test(kode) && !['1210', '1220', '1230', '1240', '1250'].includes(kode);
-        }
-        if (label === 'Penyisihan Kerugian Piutang') return String(row.kode_akun) === '1250';
-        if (label === 'Perlengkapan Kantor') return String(row.kode_akun) === '1180';
-        if (label === 'Pajak Dibayar di Muka' || label === 'PPN Masukan') return String(row.kode_akun) === '1170';
-        if (label === 'Sewa Dibayar di Muka') return String(row.kode_akun) === '1190';
-        if (label === 'Asuransi Dibayar di Muka') return String(row.kode_akun) === '1191';
-        if (label === 'Retribusi Dibayar Dimuka') return String(row.kode_akun) === '1192';
-        if (fixedAssetByCode[label]) return fixedAssetByCode[label](Number(row.kode_akun) || 0);
-        if (label === 'Aset Tetap Lainnya') {
-          const kode = Number(row.kode_akun) || 0;
-          const isAkumulasi = /akumulasi|penyusutan/.test(text);
-          return kode >= 1550 && !(kode >= 1600 && kode < 1700 && isAkumulasi);
-        }
-        if (label.includes('Akumulasi')) return /akumulasi|penyusutan/.test(text);
-        if (liabilityByCode[label]) return liabilityByCode[label](Number(row.kode_akun) || 0);
-        if (label === 'Modal Awal') return !/ditahan|prive/.test(text);
-        if (label === 'Laba Ditahan') return /ditahan/.test(text);
-        if (label === 'Prive') return /prive/.test(text);
-        return false;
-      });
-      return { label, rows, amount: rows.reduce((sum, row) => sum + Number(row.amount || 0), 0) };
-    });
+    return labels.map((label) => byLabel.get(label) ?? { label, rows: [], amount: 0 });
   };
 
   return (
