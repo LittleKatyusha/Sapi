@@ -14,7 +14,7 @@ jest.mock('react-data-table-component', () => () => null);
 jest.mock('react-router-dom', () => ({
   useNavigate: () => jest.fn(),
   useParams: () => ({ pid: undefined }),
-  useSearchParams: () => [new URLSearchParams('type=customer_advance')],
+  useSearchParams: () => [new URLSearchParams('type=customer_advance&office_id=1')],
 }), { virtual: true });
 
 test('submits customer advance without invoice and uses 2170 endpoint', async () => {
@@ -27,7 +27,7 @@ test('submits customer advance without invoice and uses 2170 endpoint', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Simpan Uang Muka' }));
 
   await waitFor(() => expect(HttpClient.post).toHaveBeenCalledWith('/api/rph/payment/customer-advances', expect.objectContaining({
-    customer_name: 'Pedagang Uji', amount: 1500000, payment_method: 'transfer_bca',
+    office_id: 1, customer_name: 'Pedagang Uji', amount: 1500000, payment_method: 'transfer_bca',
   })));
   expect(mockNotify.showSuccess).toHaveBeenCalledWith('Uang muka pelanggan berhasil dicatat');
 });
