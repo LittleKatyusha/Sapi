@@ -43,6 +43,7 @@ const SlaughterBatchPage = lazy(() => import('../pages/RPH/Slaughter/SlaughterBa
 const YieldBaselinePage = lazy(() => import('../pages/RPH/Slaughter/YieldBaselinePage'));
 const InventoryReconciliationPage = lazy(() => import('../pages/RPH/Slaughter/InventoryReconciliationPage'));
 const AuditCenterPage = lazy(() => import('../pages/RPH/Slaughter/AuditCenterPage'));
+const UangMukaRphPage = lazy(() => import('../pages/RPH/hutangPiutang/UangMukaRphPage'));
 
 export const rphRoutes = [
   {
@@ -222,5 +223,9 @@ export const rphRoutes = [
   {
     path: '/rph/inventory-reconciliation',
     element: <InventoryReconciliationPage />
+  },
+  {
+    path: '/rph/uang-muka-pelanggan',
+    element: <UangMukaRphPage />
   }
 ];
